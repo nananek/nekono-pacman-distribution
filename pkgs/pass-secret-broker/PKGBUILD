@@ -6,7 +6,7 @@
 # を置き換える。配布先は [nekono] repo。
 
 pkgname=pass-secret-broker
-pkgver=0.1.0
+pkgver=0.1.1
 pkgrel=1
 pkgdesc="Per-app Secret Service isolation for sandboxed desktop apps"
 arch=('aarch64' 'x86_64')
@@ -36,7 +36,7 @@ replaces=(
     'pass-secret-service-bin'
 )
 source=("$pkgname-$pkgver.tar.gz::https://github.com/nananek/pass-secret-broker/archive/refs/tags/v$pkgver.tar.gz")
-b2sums=('ed6d08f6c5944fa07a274d396b905fb04ac8b2651e58879e843f3c48bf27d0ea6924f79e42380d1e279093cbfd9bb1252e713688062d5323591975bc59a8692d')
+b2sums=('c101433b27bb632484e32c3b2d4053f0604ed48cfa4d17380ace44d69e362e495cce27d674c31471d7d78c15053e6d9f9005c64ce7cbf5e6856bed93069bde4c')
 
 prepare() {
     cd "$pkgname-$pkgver"
