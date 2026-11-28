@@ -32,9 +32,14 @@ optdepends=(
 )
 options=('!strip' '!debug')
 
+# source のファイル名は、makepkg が pkgs/<name>/ 直下に落とす download cache が
+# git status を汚さないよう .gitignore の pattern に合わせる。AppImage は
+# `pkgs/*/*.AppImage`、LICENSE は `pkgs/*/*.txt` で無視される。名前を変える
+# ときは .gitignore も一緒に更新すること (build host の post-build gate は
+# untracked file があると publish を拒否する)。
 source_x86_64=(
     "Conduit-${pkgver}-linux-x86_64.AppImage::https://github.com/kaishi00/hermes-conduit-desktop/releases/download/v${pkgver}/Conduit-linux-x86_64.AppImage"
-    "LICENSE::https://raw.githubusercontent.com/kaishi00/hermes-conduit-desktop/v${pkgver}/LICENSE"
+    "hermes-conduit-desktop-bin-LICENSE.txt::https://raw.githubusercontent.com/kaishi00/hermes-conduit-desktop/v${pkgver}/LICENSE"
 )
 sha256sums_x86_64=(
     '95f65efcdee100997d72fe8aa40a5975451b823481a2dac27424022e833194b7'
@@ -97,7 +102,8 @@ EOF
         "${srcdir}/appdir/usr/share/icons/hicolor/1024x1024/apps/conduit-desktop.png" \
         "${pkgdir}/usr/share/icons/hicolor/1024x1024/apps/conduit-desktop.png"
 
-    install -Dm644 "${srcdir}/LICENSE" "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+    install -Dm644 "${srcdir}/hermes-conduit-desktop-bin-LICENSE.txt" \
+        "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
     for _license in LICENSE.electron.txt LICENSES.chromium.html; do
         install -Dm644 "${srcdir}/appdir/${_license}" \
             "${pkgdir}/usr/share/licenses/${pkgname}/${_license}"
