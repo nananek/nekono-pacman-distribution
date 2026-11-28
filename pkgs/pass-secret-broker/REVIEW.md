@@ -63,3 +63,4 @@ dotfiles の wrapper 登録で行う。旧 `Default/` store は自動移行し�
 | 日付 | release | review した PKGBUILD repo SHA | upstream tag commit | findings |
 |---|---|---|---|---|
 | 2026-11-28 | 0.1.0-1 | (this PR) | `daff4e7` (v0.1.0) | 初回 add。自家 source、`pass-secret-service` 置換え、通知なし・監査ログあり |
+| 2026-11-28 | 0.1.1-1 | (this PR) | `1163a65` (v0.1.1) | systemd sandbox 内の `[[direct]]` を cmdline argv[0] fallback で解決。effective UID / starttime / 絶対パス / サイズ上限を検証。`/etc` の full unit override が不要になる。b2sum 独立確認 |
