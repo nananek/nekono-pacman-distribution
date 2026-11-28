@@ -181,3 +181,12 @@ source = "github"
 github = "laurent22/joplin"
 use_latest_release = true
 prefix = "v"
+
+[hermes-conduit-desktop-bin]
+# Hermes Conduit desktop (Electron + React)。kaishi00 の iPhone アプリと同じ
+# Hermes dashboard につなぐクライアント。AUR 不在。release tag は "vX.Y.Z" 形式。
+# upstream は AppImage のみ配布する (deb / rpm なし)。
+source = "github"
+github = "kaishi00/hermes-conduit-desktop"
+use_latest_release = true
+prefix = "v"
