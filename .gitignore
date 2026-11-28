@@ -10,6 +10,7 @@ pkgs/*/*.7z.*
 pkgs/*/*.whl
 pkgs/*/*.zip
 pkgs/*/*.deb
+pkgs/*/*.AppImage
 pkgs/*/*.sh
 pkgs/*/*.desktop
 pkgs/*/*.metainfo.xml
