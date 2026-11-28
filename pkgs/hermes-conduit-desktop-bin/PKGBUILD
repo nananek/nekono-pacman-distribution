@@ -1,0 +1,105 @@
+# Maintainer: Nekono Nana KAKKO KARI <3267314+nananek@users.noreply.github.com>
+#
+# Hermes Conduit (kaishi00/hermes-conduit-desktop) の Linux 版を pacman 管理に
+# するための -bin PKGBUILD。upstream は AppImage しか配布していないので、
+# それを展開して /opt に置き、wrapper から起動する。
+#
+# AppImage のまま /usr/bin に置くと APPIMAGE 環境変数が立って
+# electron-updater が有効になり、root 所有の /opt を書き換えようとして失敗する。
+# 展開して起動すれば upstream 側が linux-package と判定して自動更新を止める
+# (src/shared/updates.ts の updatesOff)。更新はこの PKGBUILD の pkgver で行う。
+#
+# AppImage は squashfs なので、展開は upstream の runtime に --appimage-extract
+# させる。prepare() は network を使わない。
+
+pkgname=hermes-conduit-desktop-bin
+pkgver=1.1.3
+pkgrel=1
+pkgdesc='Desktop client for Hermes Agent (prebuilt AppImage, repackaged)'
+arch=('x86_64')
+url='https://hermesconduit.app/desktop/'
+license=('MIT')
+depends=(
+    'alsa-lib'    # libasound.so.2 (Direct NEEDED)
+    'gtk3'        # libgtk-3.so.0 + X11/cairo/pango/at-spi2-core の closure
+    'libsecret'   # libsecret-1.so.0 を dlopen。Secret Service への保存に必要
+    'mesa'        # libgbm.so.1
+    'nss'         # libnss3.so / libnspr4.so
+)
+optdepends=(
+    'xdg-utils: open links in the browser'
+    'pipewire: screen sharing under Wayland'
+)
+options=('!strip' '!debug')
+
+source_x86_64=(
+    "Conduit-${pkgver}-linux-x86_64.AppImage::https://github.com/kaishi00/hermes-conduit-desktop/releases/download/v${pkgver}/Conduit-linux-x86_64.AppImage"
+    "LICENSE::https://raw.githubusercontent.com/kaishi00/hermes-conduit-desktop/v${pkgver}/LICENSE"
+)
+sha256sums_x86_64=(
+    '95f65efcdee100997d72fe8aa40a5975451b823481a2dac27424022e833194b7'
+    '48a9a6ace29d1d33ff99e09054c24ab5bf6cabf6cab4828df1d85333012edf94'
+)
+
+prepare() {
+    cd "${srcdir}"
+    rm -rf squashfs-root appdir
+    chmod +x "Conduit-${pkgver}-linux-x86_64.AppImage"
+    "./Conduit-${pkgver}-linux-x86_64.AppImage" --appimage-extract >/dev/null
+    mv squashfs-root appdir
+}
+
+package() {
+    install -d "${pkgdir}/opt/conduit-desktop"
+    cp -a --no-preserve=ownership "${srcdir}/appdir/." "${pkgdir}/opt/conduit-desktop/"
+
+    # AppImage の squashfs は 0666 / 0777 を持つので、/opt 配下を normalize する。
+    # ディレクトリが 0700 のままだと一般ユーザーが実行できない。
+    find "${pkgdir}/opt/conduit-desktop" -type d -exec chmod 0755 {} +
+    find "${pkgdir}/opt/conduit-desktop" -type f -perm -u+x -exec chmod 0755 {} +
+    find "${pkgdir}/opt/conduit-desktop" -type f ! -perm -u+x -exec chmod 0644 {} +
+
+    # Chromium の setuid sandbox は使わない。user namespace sandbox に任せる
+    # (Arch は unprivileged_userns_clone=1)。setuid を残すと pacman 管理外の
+    # root 所有 setuid binary を置くことになる。
+    chmod 0755 "${pkgdir}/opt/conduit-desktop/chrome-sandbox"
+
+    install -d "${pkgdir}/usr/bin"
+    cat > "${pkgdir}/usr/bin/conduit-desktop" <<'EOF'
+#!/bin/sh
+# AppImage の AppRun と同じ環境を組み、APPIMAGE は立てない。
+export APPDIR=/opt/conduit-desktop
+export PATH="/opt/conduit-desktop:${PATH}"
+export XDG_DATA_DIRS="/opt/conduit-desktop/usr/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+export LD_LIBRARY_PATH="/opt/conduit-desktop/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+export GSETTINGS_SCHEMA_DIR="/opt/conduit-desktop/usr/share/glib-2.0/schemas${GSETTINGS_SCHEMA_DIR:+:$GSETTINGS_SCHEMA_DIR}"
+exec /opt/conduit-desktop/conduit-desktop "$@"
+EOF
+    chmod 0755 "${pkgdir}/usr/bin/conduit-desktop"
+
+    install -d "${pkgdir}/usr/share/applications"
+    cat > "${pkgdir}/usr/share/applications/dev.conduit.desktop" <<'EOF'
+[Desktop Entry]
+Type=Application
+Name=Conduit
+Comment=Desktop client for Hermes Agent
+Exec=conduit-desktop %U
+TryExec=conduit-desktop
+Icon=conduit-desktop
+Terminal=false
+Categories=Utility;
+StartupWMClass=dev.conduit
+MimeType=x-scheme-handler/conduit;
+EOF
+    chmod 0644 "${pkgdir}/usr/share/applications/dev.conduit.desktop"
+
+    install -Dm644 \
+        "${srcdir}/appdir/usr/share/icons/hicolor/1024x1024/apps/conduit-desktop.png" \
+        "${pkgdir}/usr/share/icons/hicolor/1024x1024/apps/conduit-desktop.png"
+
+    install -Dm644 "${srcdir}/LICENSE" "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+    for _license in LICENSE.electron.txt LICENSES.chromium.html; do
+        install -Dm644 "${srcdir}/appdir/${_license}" \
+            "${pkgdir}/usr/share/licenses/${pkgname}/${_license}"
+    done
+}
