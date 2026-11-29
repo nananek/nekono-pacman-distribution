@@ -13,7 +13,7 @@
 # させる。prepare() は network を使わない。
 
 pkgname=hermes-conduit-desktop-bin
-pkgver=1.1.3
+pkgver=1.1.4
 pkgrel=1
 pkgdesc='Desktop client for Hermes Agent (prebuilt AppImage, repackaged)'
 arch=('x86_64')
@@ -42,7 +42,7 @@ source_x86_64=(
     "hermes-conduit-desktop-bin-LICENSE.txt::https://raw.githubusercontent.com/kaishi00/hermes-conduit-desktop/v${pkgver}/LICENSE"
 )
 sha256sums_x86_64=(
-    '95f65efcdee100997d72fe8aa40a5975451b823481a2dac27424022e833194b7'
+    'e478f8ec9f21eb8ef7bb25320897b8149bb5e86f6250d4147c01043cb0b11628'
     '48a9a6ace29d1d33ff99e09054c24ab5bf6cabf6cab4828df1d85333012edf94'
 )
 
