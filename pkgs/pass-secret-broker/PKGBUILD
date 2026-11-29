@@ -7,12 +7,14 @@
 
 pkgname=pass-secret-broker
 pkgver=0.2.0
-pkgrel=1
+pkgrel=2
 pkgdesc="Per-app Secret Service isolation for sandboxed desktop apps"
 arch=('aarch64' 'x86_64')
 url="https://github.com/nananek/pass-secret-broker"
 license=('MIT')
-groups=('pass')
+# groups は付けない。`pass` という group 名は公式 repo の package `pass` と
+# 衝突し、Ansible の community.general.pacman が `-S pass` を group 展開して
+# しまう (群の member を install し、package `pass` 自体は入れない)。
 depends=(
     'gcc-libs'  # Rust バイナリの libgcc_s
     'glibc'
