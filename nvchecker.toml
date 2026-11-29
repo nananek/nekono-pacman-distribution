@@ -119,14 +119,6 @@ github = "OpenSC/pam_pkcs11"
 use_latest_release = true
 prefix = "pam_pkcs11-"
 
-[pass-secret-service]
-# pass を D-Bus org.freedesktop.secrets backend にする bridge (Rust 実装、
-# grimsteel/pass-secret-service)。release tag は "vX.Y.Z"。
-source = "github"
-github = "grimsteel/pass-secret-service"
-use_latest_release = true
-prefix = "v"
-
 [pass-secret-broker]
 # 自家 package。 sandbox 内アプリごとに Secret Service の item を分離する
 # broker (Rust 実装)。release tag は "vX.Y.Z"。
