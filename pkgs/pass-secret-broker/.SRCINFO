@@ -1,6 +1,6 @@
 pkgbase = pass-secret-broker
 	pkgdesc = Per-app Secret Service isolation for sandboxed desktop apps
-	pkgver = 0.1.1
+	pkgver = 0.2.0
 	pkgrel = 1
 	url = https://github.com/nananek/pass-secret-broker
 	arch = aarch64
@@ -21,7 +21,7 @@ pkgbase = pass-secret-broker
 	replaces = pass-secret-service
 	replaces = pass-secret-service-git
 	replaces = pass-secret-service-bin
-	source = pass-secret-broker-0.1.1.tar.gz::https://github.com/nananek/pass-secret-broker/archive/refs/tags/v0.1.1.tar.gz
-	b2sums = c101433b27bb632484e32c3b2d4053f0604ed48cfa4d17380ace44d69e362e495cce27d674c31471d7d78c15053e6d9f9005c64ce7cbf5e6856bed93069bde4c
+	source = pass-secret-broker-0.2.0.tar.gz::https://github.com/nananek/pass-secret-broker/archive/refs/tags/v0.2.0.tar.gz
+	b2sums = d895405419a88054937b1019ecab7544389bbd6fc9e5e6213c64bac8af71b0fcc5f2264b44061d76dc7213f3d17ce5156f5283b78c07f54730ec616fb267cf7a
 
 pkgname = pass-secret-broker
