@@ -2,7 +2,7 @@
 
 ## 状態
 
-**review 済み、approve** (2026-11-28)
+**review 済み、approve** (2026-11-29)
 
 AUR には存在しない自家 package。upstream は `nananek/pass-secret-broker`。
 `pass-secret-service` を置き換え、sandbox 内アプリごとに Secret Service の
@@ -12,11 +12,11 @@ store を分離する broker と、その systemd user unit を配布する。
 
 - Upstream: https://github.com/nananek/pass-secret-broker
   - license: MIT
-  - release: `v0.1.0` (signed annotated tag)
-  - tag commit: `daff4e71e1a4d434afbdc7de900b54392afe118a`
-- source URL: `https://github.com/nananek/pass-secret-broker/archive/refs/tags/v0.1.0.tar.gz`
-- b2sum: `ed6d08f6c5944fa07a274d396b905fb04ac8b2651e58879e843f3c48bf27d0ea6924f79e42380d1e279093cbfd9bb1252e713688062d5323591975bc59a8692d`
-- sha256 (参考): `d567cd8c81c77a6370a0f72eb947ba942dc6ea07c47a7db9c4addd5ead92df43`
+  - release: `v0.2.0` (signed annotated tag)
+  - tag commit: `57c45698e855119a56c714361dc8887eb8a0bde1`
+- source URL: `https://github.com/nananek/pass-secret-broker/archive/refs/tags/v0.2.0.tar.gz`
+- b2sum: `d895405419a88054937b1019ecab7544389bbd6fc9e5e6213c64bac8af71b0fcc5f2264b44061d76dc7213f3d17ce5156f5283b78c07f54730ec616fb267cf7a`
+- sha256 (参考): `1f0faf1dec4e31f6a5eee2cd61df6a0abe5aaa7b135218d13811bdf4ff889165`
 
 ## 検証結果
 
@@ -25,7 +25,7 @@ store を分離する broker と、その systemd user unit を配布する。
 - [x] `prepare()` は `cargo fetch --locked` のみ。build は `cargo build --frozen`
 - [x] `build()` / `package()` に curl / wget / eval / pipe-to-shell 無し
 - [x] `check()` で `cargo test --frozen --features test-support` を実行
-  - 24 integration tests + 43 unit tests が成功
+  - 32 integration tests + 54 unit tests が成功
   - 監査ログに secret / label / attribute の値が出ないこともテスト済み
 - [x] depends: `gcc-libs` / `glibc` / `dbus` / `gnupg`
   - `dbus`: provider の private bus を起動する `dbus-daemon`
@@ -64,3 +64,4 @@ dotfiles の wrapper 登録で行う。旧 `Default/` store は自動移行し�
 |---|---|---|---|---|
 | 2026-11-28 | 0.1.0-1 | (this PR) | `daff4e7` (v0.1.0) | 初回 add。自家 source、`pass-secret-service` 置換え、通知なし・監査ログあり |
 | 2026-11-28 | 0.1.1-1 | (this PR) | `1163a65` (v0.1.1) | systemd sandbox 内の `[[direct]]` を cmdline argv[0] fallback で解決。effective UID / starttime / 絶対パス / サイズ上限を検証。`/etc` の full unit override が不要になる。b2sum 独立確認 |
+| 2026-11-29 | 0.2.0-1 | (this PR) | `57c4569` (v0.2.0) | PIN 未入力の store を locked として公開し、`Unlock` で gpg / pinentry に PGP カード PIN を要求。provider private bus の sender 認証、起動前 socket の不信頼、bus config の symlink 対策、registry の UID 検証を追加。Cargo の依存と systemd unit は 0.1.1 から不変。b2sum / sha256 を独立実測 |
