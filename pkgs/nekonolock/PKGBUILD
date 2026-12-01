@@ -10,7 +10,7 @@
 
 pkgname=nekonolock
 pkgver=0.4.0
-pkgrel=1
+pkgrel=2
 pkgdesc="Sway screen locker unlocked by an OpenPGP card challenge or a password"
 arch=('x86_64')
 url="https://github.com/nananek/nekonolock"
