@@ -66,3 +66,4 @@ dotfiles の wrapper 登録で行う。旧 `Default/` store は自動移行し�
 | 2026-11-28 | 0.1.1-1 | (this PR) | `1163a65` (v0.1.1) | systemd sandbox 内の `[[direct]]` を cmdline argv[0] fallback で解決。effective UID / starttime / 絶対パス / サイズ上限を検証。`/etc` の full unit override が不要になる。b2sum 独立確認 |
 | 2026-11-29 | 0.2.0-1 | (this PR) | `57c4569` (v0.2.0) | PIN 未入力の store を locked として公開し、`Unlock` で gpg / pinentry に PGP カード PIN を要求。provider private bus の sender 認証、起動前 socket の不信頼、bus config の symlink 対策、registry の UID 検証を追加。Cargo の依存と systemd unit は 0.1.1 から不変。b2sum / sha256 を独立実測 |
 | 2026-11-29 | 0.2.0-2 | (this PR) | `groups=('pass')` を削除。group 名 `pass` が公式 package `pass` と衝突し、Ansible の pacman module が `-S pass` を group 展開して廃止済み `pass-secret-service` を引き込んでいた。package 本体と unit は 0.2.0 から不変 |
+| 2026-12-01 | 0.2.0-3 | (this PR) | — (pkgrel bump のみ) | `pkgrel` +1 (deps changed): rust 1:1.100.0-1 → 1:1.100.1-1 |
