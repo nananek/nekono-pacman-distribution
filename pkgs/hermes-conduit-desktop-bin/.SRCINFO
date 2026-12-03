@@ -1,6 +1,6 @@
 pkgbase = hermes-conduit-desktop-bin
 	pkgdesc = Desktop client for Hermes Agent (prebuilt AppImage, repackaged)
-	pkgver = 1.1.5
+	pkgver = 1.1.7
 	pkgrel = 1
 	url = https://hermesconduit.app/desktop/
 	arch = x86_64
@@ -14,9 +14,9 @@ pkgbase = hermes-conduit-desktop-bin
 	optdepends = pipewire: screen sharing under Wayland
 	options = !strip
 	options = !debug
-	source_x86_64 = Conduit-1.1.5-linux-x86_64.AppImage::https://github.com/kaishi00/hermes-conduit-desktop/releases/download/v1.1.5/Conduit-linux-x86_64.AppImage
-	source_x86_64 = hermes-conduit-desktop-bin-LICENSE.txt::https://raw.githubusercontent.com/kaishi00/hermes-conduit-desktop/v1.1.5/LICENSE
-	sha256sums_x86_64 = 858921f57b6dccad07652eb3c5f0d303621a037c1333d2a65853622272c7a669
+	source_x86_64 = Conduit-1.1.7-linux-x86_64.AppImage::https://github.com/kaishi00/hermes-conduit-desktop/releases/download/v1.1.7/Conduit-linux-x86_64.AppImage
+	source_x86_64 = hermes-conduit-desktop-bin-LICENSE.txt::https://raw.githubusercontent.com/kaishi00/hermes-conduit-desktop/v1.1.7/LICENSE
+	sha256sums_x86_64 = b9f9a9877b614e69ec4f8ac1e89d724c25440e443cf86bb7c29a224a4dee67db
 	sha256sums_x86_64 = 48a9a6ace29d1d33ff99e09054c24ab5bf6cabf6cab4828df1d85333012edf94
 
 pkgname = hermes-conduit-desktop-bin
