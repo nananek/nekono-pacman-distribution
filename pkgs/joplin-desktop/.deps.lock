@@ -6,7 +6,7 @@
 corepack=0.36.0-1
 electron42=42.11.18-1
 git=2.56.1-1
-libvips=8.18.7-2
+libvips=8.19.0-1
 nodejs=26.13.1-2
 npm=12.2.3-1
 python-setuptools=1:84.2.1-1

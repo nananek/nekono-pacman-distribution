@@ -157,3 +157,4 @@ AUR の `joplin` (pkgbase=joplin, pkgver=3.7.24, pkgrel=1, AUR commit
 | 2026-11-27 | 3.7.24 | (this PR, 検証時 `4a55c9f2a9f89c6cad287e31f3fa5fbeef75b438a2529b58ba54fc7ba3683a2a`) | `20301fdae662c52eae22ba6b2f008e83a00fd5bf` | 初回 review。 sha256 実測一致、 build〜起動まで実測、 AUR 改変 6 件で受入 (user 承認待ち) |
 | 2026-11-28 | 3.7.24-2 | (this PR) | `20301fdae662c52eae22ba6b2f008e83a00fd5bf` | keytar/Linux 有効化 patch を追加 (E2EE password を Secret Service へ)。 keytar の set/get/delete は sandbox 内で実測済み。 Joplin 本体の keychain 検出は build 後確認 |
 | 2026-11-28 | 3.7.24-3 | (this PR) | `20301fdae662c52eae22ba6b2f008e83a00fd5bf` | `shimInit()` の keytar gate も patch。 3.7.24-2 は keytar モジュールを捨てて `keychain.supported=0` のままだったため |
+| 2026-12-03 | 3.7.24-4 | (this PR) | — (pkgrel bump のみ) | `pkgrel` +1 (deps changed): libvips 8.18.7-2 → 8.19.0-1 |
