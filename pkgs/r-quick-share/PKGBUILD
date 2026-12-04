@@ -2,11 +2,15 @@
 # nekono-pacman-distribution の改変 (= AUR との diff):
 #   - arch を x86_64 のみに限定 ([nekono] は repo/x86_64/ のみ配信するため
 #     aarch64 は build しない)。
-#   - それ以外は純 fork。prepare() の `pnpm install --frozen-lockfile` と
-#     `cargo fetch` は pnpm-lock.yaml / Cargo.lock の integrity hash に依存
-#     する取得で、本 repo の Rust from-source pkg (ff2mpv-rust / nekonolock /
-#     pass-secret-broker) と同じ扱い。build() に curl / wget / pip 等の
-#     素の動的取得は無い。
+#   - prepare() で `cargo update -p bluer --precise 0.17.4` する。upstream の
+#     Cargo.lock は bluer 0.17.3 を pin しているが、現行 stable rustc (1.100)
+#     の never type fallback 変更 (rust-lang/rust#148922) で bluer 0.17.3 が
+#     19 errors でコンパイルできない。0.17.4 は同じ 0.17 系列の修正版で、
+#     crates.io の checksum 検証は cargo が行う。
+#   - prepare() の `pnpm install --frozen-lockfile` と `cargo fetch` は
+#     pnpm-lock.yaml / Cargo.lock の integrity hash に依存する取得で、本 repo
+#     の Rust from-source pkg (ff2mpv-rust / nekonolock / pass-secret-broker)
+#     と同じ扱い。build() に curl / wget / pip 等の素の動的取得は無い。
 
 pkgname=r-quick-share
 _pkgname=rquickshare
@@ -42,6 +46,10 @@ prepare() {
   pnpm install --frozen-lockfile
 
   export RUSTUP_TOOLCHAIN=stable
+  # bluer 0.17.3 は現行 stable rustc の never type fallback 変更
+  # (rust-lang/rust#148922) でコンパイルできないため、0.17 系列の修正版
+  # 0.17.4 に上げる。
+  cargo update --manifest-path src-tauri/Cargo.toml -p bluer --precise 0.17.4
   # cargo fetch --manifest-path src-tauri/Cargo.toml --locked --target host-tuple
   cargo fetch --manifest-path src-tauri/Cargo.toml --target host-tuple
 
