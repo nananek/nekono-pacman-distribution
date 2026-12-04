@@ -67,6 +67,7 @@
 | `pwvucontrol`    | from-source (Rust/GTK4)       | PipeWire 音量コントロール |
 | `nekonolock`     | from-source (Rust)            | Sway のスクリーンロッカー (YubiKey OpenPGP / パスワード) |
 | `joplin-desktop` | from-source (Electron, system electron42) | ノート / ToDo (Joplin Desktop) |
+| `r-quick-share`  | from-source (Rust/Tauri)      | Android Quick Share (Nearby Share) 互換のファイル送受信 |
 
 ### システム・インフラ
 

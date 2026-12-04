@@ -182,3 +182,12 @@ source = "github"
 github = "kaishi00/hermes-conduit-desktop"
 use_latest_release = true
 prefix = "v"
+
+[r-quick-share]
+# Android Quick Share / Nearby Share 互換クライアント (Rust + Tauri v2)。
+# AUR `r-quick-share` を fork。release tag は "vX.Y.Z" 形式 (prefix "v")。
+# use_latest_release で prerelease (v0.11.1 等) を拾わない。
+source = "github"
+github = "Martichou/rquickshare"
+use_latest_release = true
+prefix = "v"
