@@ -13,6 +13,8 @@ pkgs/*/*.deb
 pkgs/*/*.AppImage
 pkgs/*/*.sh
 pkgs/*/*.desktop
+# 自前 source として pin している desktop file は追跡する
+!pkgs/r-quick-share/rquickshare.desktop
 pkgs/*/*.metainfo.xml
 pkgs/*/*.png
 pkgs/*/*.txt
