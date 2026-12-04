@@ -6,12 +6,14 @@
 
 AUR の `r-quick-share` PKGBUILD (pkgver=0.11.5, pkgrel=7, AUR commit
 `485900653aeb0f9cd652ba1eb9b69b448a799fe1`) を fork。AUR との diff は
-**arch を x86_64 のみに限定**した 1 点のみ (= 関数本体・依存・ハッシュは無改変)。
+**① arch を x86_64 のみに限定**、**② prepare() で bluer を 0.17.4 に上げる**
+の 2 点 (関数の流れ・依存・ハッシュは無改変)。
 
-build は未実施 (このホストに `webkit2gtk-4.1` / `libayatana-appindicator` /
-`pnpm` / `protobuf` が無く、`pacman -S` には sudo パスワードが要るため)。
-`makepkg --verifysource` で sha256 は実測検証済み。初回 build は merge 後の
-`bin/build-all` が行う。
+初回 build は 2026-12-04 の build VM で **bluer 0.17.3 が現行 stable rustc
+(1.100) でコンパイル不能** (19 errors、rust-lang/rust#148922 の never type
+fallback 変更) となり失敗した。bluer 0.17.4 (2025-06-06、同じ 0.17 系列) が
+同 rustc で通ることを手元で確認 (`cargo check` rc=0 / 0.17.3 は 19 errors) し、
+prepare() で `cargo update -p bluer --precise 0.17.4` する形にした。
 
 ## 用途
 
@@ -63,6 +65,8 @@ Android の Quick Share / Nearby Share 互換クライアント (Linux 側)。
   - curl / wget / pipe-to-shell / eval / `pip install` 等の素の動的取得は無い
 - [x] `build()`: `pnpm build` = `tauri build` (`beforeBuildCommand` が
       `pnpm vite:build`、その後 cargo release build)。`CARGO_TARGET_DIR=target`
+- [x] rustc 1.100 での bluer のコンパイル可否を独立確認 (scratch の最小 crate で
+      `cargo check`): 0.17.3 = 19 errors (`!: ReadAll` 他) / 0.17.4 = ok
 - [x] `package()`: `install -Dm755 target/release/rquickshare` + hicolor icon
       4 サイズ + desktop file の標準 install のみ。`*.install` hook 無し
 - [x] `depends`: `gtk3` `webkit2gtk-4.1` `libsoup3` は Tauri v2 の Linux
@@ -78,8 +82,13 @@ Android の Quick Share / Nearby Share 互換クライアント (Linux 側)。
 
 ## 依存方針
 
-- `arch` を x86_64 に絞った以外は純 fork。aarch64 は配信対象外なので
+- `arch` を x86_64 に絞った以外は AUR と同構成。aarch64 は配信対象外なので
   build しない (upstream 側で arch 別の名前分岐等は無く、単に build しないだけ)。
+- **bluer は prepare() で 0.17.4 に上げる**。upstream の `Cargo.lock` が pin する
+  0.17.3 は現行 stable rustc (1.100) の never type fallback 変更
+  (rust-lang/rust#148922) で 19 errors になるため。0.17.4 は crates.io 上の
+  0.17 系列の修正版で、checksum は cargo が検証する。upstream が
+  `Cargo.lock` を更新したらこの行は不要になる (bump 時に見直す)。
 - `cargo` は Arch 公式に同名 package が無く `rust` の virtual provide で解決する
   (`.deps.lock` では `# MISSING cargo` として監視対象外。rust の bump では
   pkgrel bump PR が来ない点に注意)。
@@ -104,3 +113,4 @@ upstream の新 release (0.11.6 等) が出たら:
 | 日付 | release | review した PKGBUILD repo SHA | upstream tag commit | findings |
 |---|---|---|---|---|
 | 2026-12-04 | 0.11.5-7 | (this PR) | `2c5feed9496e4c6f382052a95d75d67c6f1caede` (v0.11.5) | 初回 review。sha256 (tarball / desktop) 実測一致、`makepkg --verifysource` 通過。AUR との diff は arch x86_64 限定のみ。build は未実施 (依存 package 未導入 + sudo 不可) で user 承認待ち |
+| 2026-12-04 | 0.11.5-7 (build fix) | (this PR) | `2c5feed9496e4c6f382052a95d75d67c6f1caede` (v0.11.5) | build VM で bluer 0.17.3 が現行 stable rustc で 19 errors (never type fallback)。prepare() に `cargo update -p bluer --precise 0.17.4` を追加 (0.17.4 が同 rustc で通ることを最小 crate で実測)。pkgrel は AUR と同じ 7 のまま (まだ未 publish) |
