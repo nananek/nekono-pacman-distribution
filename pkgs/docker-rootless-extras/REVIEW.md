@@ -286,3 +286,4 @@ upstream の新 release (docker 29.10.x 等) が出たら:
 - 29.9.3-2 (2026-11-12, pkgrel bump のみ): `pkgrel` +1 (deps changed): docker 1:29.9.2-1 → 1:29.9.3-1, slirp4netns 1.3.6-1 → 1.3.7-1
 - 29.10.0-2 (2026-11-26, pkgrel bump のみ): `pkgrel` +1 (deps changed): docker 1:29.10.0-1 → 1:29.10.1-1
 - 29.10.1-2 (2026-12-03, pkgrel bump のみ): `pkgrel` +1 (deps changed): rootlesskit 3.3.0-1 → 3.4.0-1
+- 29.10.1-3 (2026-12-04, pkgrel bump のみ): `pkgrel` +1 (deps changed): slirp4netns 1.3.7-1 → 1.3.8-1
