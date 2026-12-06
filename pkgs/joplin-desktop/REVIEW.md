@@ -158,3 +158,4 @@ AUR の `joplin` (pkgbase=joplin, pkgver=3.7.24, pkgrel=1, AUR commit
 | 2026-11-28 | 3.7.24-2 | (this PR) | `20301fdae662c52eae22ba6b2f008e83a00fd5bf` | keytar/Linux 有効化 patch を追加 (E2EE password を Secret Service へ)。 keytar の set/get/delete は sandbox 内で実測済み。 Joplin 本体の keychain 検出は build 後確認 |
 | 2026-11-28 | 3.7.24-3 | (this PR) | `20301fdae662c52eae22ba6b2f008e83a00fd5bf` | `shimInit()` の keytar gate も patch。 3.7.24-2 は keytar モジュールを捨てて `keychain.supported=0` のままだったため |
 | 2026-12-03 | 3.7.24-4 | (this PR) | — (pkgrel bump のみ) | `pkgrel` +1 (deps changed): libvips 8.18.7-2 → 8.19.0-1 |
+| 2026-12-06 | 3.7.24-5 | (this PR) | — (pkgrel bump のみ) | `pkgrel` +1 (deps changed): nodejs 26.13.1-2 → 26.14.0-1 |
