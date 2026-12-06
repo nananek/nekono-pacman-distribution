@@ -14,7 +14,7 @@
 
 pkgname=hermes-conduit-desktop-bin
 pkgver=1.1.8
-pkgrel=1
+pkgrel=2
 pkgdesc='Desktop client for Hermes Agent (prebuilt AppImage, repackaged)'
 arch=('x86_64')
 url='https://hermesconduit.app/desktop/'
