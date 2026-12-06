@@ -32,13 +32,14 @@ type runState struct {
 }
 
 type phaseOutcome struct {
-	Phase     string `json:"phase"`
-	Item      string `json:"item,omitempty"`
-	Status    string `json:"status"`
-	Summary   string `json:"summary"`
-	Escalated string `json:"escalated,omitempty"`
-	Steps     int    `json:"steps"`
-	Tokens    int    `json:"tokens"`
+	Phase      string              `json:"phase"`
+	Item       string              `json:"item,omitempty"`
+	Status     string              `json:"status"`
+	Summary    string              `json:"summary"`
+	Escalated  string              `json:"escalated,omitempty"`
+	Steps      int                 `json:"steps"`
+	Tokens     int                 `json:"tokens"`
+	Completion *tool.UpstreamState `json:"completion,omitempty"`
 }
 
 func cmdRun(ctx context.Context, args []string) error {
@@ -165,6 +166,22 @@ func cmdRun(ctx context.Context, args []string) error {
 			if number == 0 {
 				continue
 			}
+			// Deterministic precheck. An Issue whose version master already
+			// carries needs no phase at all: either a later release superseded
+			// it (#891 was still open after #898 bumped to 1.1.11) or a previous
+			// run merged the PR and never closed the Issue. Running the phase on
+			// those burns a whole model session to re-conclude "already done".
+			if handled, pst := tool.UpstreamPrecheck(ctx, a.env, number); handled {
+				item := fmt.Sprintf("#%d", number)
+				st.Upstream = append(st.Upstream, &phaseOutcome{
+					Phase: "upstream", Item: item, Status: "skipped",
+					Summary: pst.Detail, Completion: &pst,
+				})
+				st.Notes = append(st.Notes, fmt.Sprintf("upstream %s: skipped (%s; %s)", item, pst.Action, pst.Detail))
+				a.j.Emit("upstream_precheck", map[string]any{"issue": number, "action": pst.Action, "detail": pst.Detail})
+				a.j.Human("\n== upstream %s: skipped (%s)", item, pst.Action)
+				continue
+			}
 			task := fmt.Sprintf("phase: upstream\nrepository: %s\n\n対象 Issue: #%d %q\nこの 1 本だけを処理してください。他の Issue には触れないでください。",
 				a.root, number, title)
 			out, rerr := a.runPhaseTask(ctx, "upstream", task)
@@ -188,6 +205,29 @@ func cmdRun(ctx context.Context, args []string) error {
 			if out.Status != "ok" {
 				escalations++
 				st.Notes = append(st.Notes, fmt.Sprintf("upstream #%d: %s (%s)", number, out.Status, out.Summary))
+			}
+			if rerr == nil && out.Status == "ok" {
+				// finish(ok) means "the bump is acceptable", not "the work
+				// landed": the phase repeatedly opened the PR and stopped there
+				// (#891, #893). Merging an already-approved pkg/* PR and closing
+				// the Issue is mechanical, so the driver does it and verifies it.
+				cst, cerr := tool.UpstreamComplete(ctx, a.env, number)
+				oc.Completion = &cst
+				a.j.Emit("upstream_complete", map[string]any{"issue": number, "action": cst.Action, "pr": cst.PR, "detail": cst.Detail})
+				switch cst.Action {
+				case tool.UpstreamMerged:
+					st.Notes = append(st.Notes, fmt.Sprintf("upstream #%d: merged PR #%d (master %s, pkgver %s)", number, cst.PR, cst.Commit, cst.MasterPkgver))
+					a.j.Human("\n== upstream #%d: harness merged PR #%d", number, cst.PR)
+				case tool.UpstreamClosedByAgent, tool.UpstreamClosed:
+					st.Notes = append(st.Notes, fmt.Sprintf("upstream #%d: already satisfied (%s)", number, cst.Detail))
+				default:
+					escalations++
+					msg := fmt.Sprintf("upstream #%d: phase said ok but the item is not complete (%s; %s)", number, cst.Action, cst.Detail)
+					if cerr != nil {
+						msg += fmt.Sprintf(" [%v]", cerr)
+					}
+					st.Notes = append(st.Notes, msg)
+				}
 			}
 		}
 	}
@@ -380,6 +420,9 @@ func finishRun(a *app, st *runState) error {
 	}
 	for _, o := range st.Upstream {
 		fmt.Fprintf(os.Stderr, "   upstream %-28s %-12s %s\n", o.Item, o.Status, firstLine(o.Summary))
+		if o.Completion != nil && o.Completion.Action != "" {
+			fmt.Fprintf(os.Stderr, "   └ complete %-20s %s\n", o.Completion.Action, o.Completion.Detail)
+		}
 	}
 	fmt.Fprintf(os.Stderr, "   build: pending=%d cascade=%d retire=%v\n", len(st.BuildPlan.Pending), len(st.BuildPlan.Cascade), st.BuildPlan.Retire)
 	if st.BuildVerify != nil {

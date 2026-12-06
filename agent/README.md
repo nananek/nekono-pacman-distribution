@@ -52,6 +52,23 @@ triage / upstream は対象ごとに新しい会話で走る（phase ごとに `
 `content` の escalate が出た対象は飛ばして次へ進み、run の status は
 `ok_with_escalations` になる。`harness` の gap は run 全体を止める。
 
+### upstream の完了はモデルに任せない（`internal/tool/upstream_complete.go`）
+
+phase の `finish(ok)` は「この bump は受け入れてよい」の意味でしかなく、「PR が merge
+された」ではない。実際に 2026-12-05 (#891) と 2026-12-06 (#893) で、モデルは PR を
+作った直後に `finish(ok)` して `step_merge` を飛ばし、Issue は open・PR は open のまま
+残った（prompt の手順 9 に明記してあっても起きる）。そこで driver が前後で照合する。
+
+- **phase の前**: `master` の `pkgs/<pkg>/PKGBUILD` の pkgver が Issue の版と同じか
+  それ以降なら、phase を起動せず Issue を閉じる（後続リリースに superseded された
+  Issue、または merge 済みで閉じ忘れた Issue）。判定は `vercmp`。
+- **phase の後**: `finish(ok)` でも、`pkg/<pkg>-<ver>` の PR が open なら
+  `bin/step-merge` を driver が実行し、`gh issue close` まで済ませて
+  `completion` を report に残す。conflict している PR は rebase が harness の操作では
+  ないので触らず、`conflict` として note に残す。
+- 完了できなかった項目は `phase said ok but the item is not complete` として note に載り、
+  run は `ok_with_escalations` になる（黙って ok にしない）。
+
 build plan は triage / upstream の後で計算し直す（merge 後の状態を見るため）。
 
 検証用に、merge 系ツールを除いた config を渡せば副作用なしで phase を試せる:
