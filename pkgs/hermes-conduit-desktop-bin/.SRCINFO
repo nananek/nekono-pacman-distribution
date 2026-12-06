@@ -1,7 +1,7 @@
 pkgbase = hermes-conduit-desktop-bin
 	pkgdesc = Desktop client for Hermes Agent (prebuilt AppImage, repackaged)
 	pkgver = 1.1.8
-	pkgrel = 1
+	pkgrel = 2
 	url = https://hermesconduit.app/desktop/
 	arch = x86_64
 	license = MIT
