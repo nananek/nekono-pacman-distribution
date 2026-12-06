@@ -2,11 +2,16 @@
 
 ## 状態
 
-**review 済み、approve** (2026-12-03 / 1.1.8-1)
+**review 済み、approve** (2026-12-06 / 1.1.11-1)
 
-**PR #880 (1.1.5 -> 1.1.6) は未 merge のまま開いている。** 1.1.7 / 1.1.8 は
-1.1.6 の内容をすべて含むので、1.1.8 を merge したら #880 は close してよい
-(同じ package の supersede。手動確認は 1.1.8 側の 1 回で足りる)。
+**PR #880 (1.1.5 -> 1.1.6) は未 merge のまま開いている。** 1.1.7 / 1.1.8 /
+1.1.11 は 1.1.6 の内容をすべて含むので、1.1.11 を merge したら #880 は close
+してよい (同じ package の supersede。手動確認は 1.1.11 側の 1 回で足りる)。
+
+起動元の Issue は #893 (`1.1.8` -> `1.1.11`)。`1.1.9` / `1.1.10` は個別の Issue が
+無いまま飛ばされているが、この bump は `v1.1.8...v1.1.11` の compare で
+範囲全体を確認しているので、途中の release を個別に review する必要はない
+(tag commit `100cba01` の `package.json` 差分も `1.1.10` -> `1.1.11` の 1 行)。
 
 AUR には存在しない自家 package (`aur.archlinux.org` の RPC で
 `hermes-conduit-desktop-bin` / `hermes-conduit-desktop` / `conduit-desktop-bin`
@@ -23,21 +28,119 @@ Electron + React のデスクトップクライアント。
 
 - Upstream: https://github.com/kaishi00/hermes-conduit-desktop
   - license: MIT (`LICENSE` を tag から取得して同梱)
-  - release: `v1.1.8` (2026-12-03T16:28:14Z、asset の uploader は `github-actions[bot]`)
-  - tag commit: `9b80fa191f2ddd6ff400ad26368287d3e1ad12ce`
+  - release: `v1.1.11` (2026-12-05T17:58:06Z、asset の uploader は
+    `github-actions[bot]`。GitHub の "latest" が指す release でもある)
+  - tag commit: `100cba01cbe06ae57bb6cbd55049bb438483926f`
     - GitHub の verification は `verified: true` / `reason: valid`。
       payload の author は `Eric <github@milim.dev>`、committer は `GitHub
       <noreply@github.com>` (= web UI / CI 経由の署名済み commit)
 - source:
-  - `https://github.com/kaishi00/hermes-conduit-desktop/releases/download/v1.1.8/Conduit-linux-x86_64.AppImage`
-  - `https://raw.githubusercontent.com/kaishi00/hermes-conduit-desktop/v1.1.8/LICENSE`
+  - `https://github.com/kaishi00/hermes-conduit-desktop/releases/download/v1.1.11/Conduit-linux-x86_64.AppImage`
+  - `https://raw.githubusercontent.com/kaishi00/hermes-conduit-desktop/v1.1.11/LICENSE`
 - sha256:
-  - AppImage: `3ac648f93fd244b18ec03b1919cfebcd528346231615041e354ccd4ec1d9cda6`
-    (134626700 bytes)
+  - AppImage: `07766ec8b16e113468377bb460894b6146b5312a68b27fc37cd7d8ebc03a0d3f`
+    (180865212 bytes)
   - LICENSE: `48a9a6ace29d1d33ff99e09054c24ab5bf6cabf6cab4828df1d85333012edf94`
-    (1.1.3 / 1.1.5 / 1.1.7 と同一。LICENSE の中身は変わっていない)
+    (1.1.3 / 1.1.5 / 1.1.7 / 1.1.8 と同一。LICENSE の中身は変わっていない)
 
-## 検証結果 (1.1.8)
+## 検証結果 (1.1.11)
+
+- [x] source URL は upstream 公式 repo (`kaishi00/hermes-conduit-desktop`) の
+      GitHub Release asset。domain / owner の変更なし。typosquat / mirror spoof なし
+- [x] AppImage の sha256 が release API の asset digest と一致
+      (`sha256:07766ec8...`)。`fetch` で取得した生バイトの独立実測
+      (180865212 bytes) および `makepkg --verifysource` (2026-12-06、rc=0、
+      stale cache の reuse hint 無し、両 file とも新規ダウンロード) の両方で一致
+- [x] release の `latest-linux.yml` の version (`1.1.11`) と size (180865212) が
+      asset と一致し、`path` / files の url も `Conduit-linux-x86_64.AppImage`
+      のまま (linux-x64 は 1 asset 構成)。linux-x64 の artifactName は不変
+- [x] asset の uploader は `github-actions[bot]`。release は CI workflow が tag から
+      作る draft を人間が publish する運用 (`electron-builder.yml` の
+      `releaseType: draft`)。tag commit は GPG verified
+- [x] pre-release ではない (GitHub の latest release が `v1.1.11`)。beta ではなく
+      通常 release なので nvchecker の誤検知ではない
+- [x] LICENSE は tag `v1.1.11` の `LICENSE`。sha256 で pin (1.1.8 と同一 digest =
+      ファイル内容に変更なし)
+- [x] 差分は 121 commit / 275 file (v1.1.8 -> v1.1.11 の compare API)。
+      **`electron-builder.yml` は compare のファイル一覧に現れない = 完全に未変更**。
+      v1.1.8 と v1.1.11 の実 file を両方取得して sha256 で一致を確認
+      (`a279fd2ce1bb6cc5c21a8ff41893e3ea282cf2d2428cdc8dea9cba9475dd4aad`):
+  - `linux:` 節 (`target: [AppImage]` / `artifactName: Conduit-linux-${arch}.${ext}` /
+    `category: Utility` / `syncDesktopName: true`)、`appId: dev.conduit.desktop`、
+    `asarUnpack: []`、`extraResources` filter (`['tray*.png', 'app-icon-*.png']`)、
+    `afterPack`、`files: [out/**, package.json]` はいずれも不変
+  - `package()` が使う icon path (`usr/share/icons/hicolor/1024x1024/apps/
+    conduit-desktop.png`) と desktop entry 名 (`dev.conduit.desktop`) は有効なまま
+  - `build/` 配下 (icon の元 file) も 1.1.8 と同一 blob (`icon.png` =
+    `7a8811ad`、`build/Conduit.icon` = `f76ff5f2`)。renderer の icon 生成に変化なし
+- [x] `electron.vite.config.mts` も 1.1.8 と **byte 同一**
+      (`1314aad443e96985c4801232a76e8dadd83c8262d0087967fc4cc2d97a1e38da`)。
+      preload の entry 構成 (`index` / `wake` / `googleSignIn` / `benchPage`) と
+      renderer の出力先 (`out/`) は不変で、同梱物の構成に影響なし
+- [x] `package.json` の差分は `dependencies` への **`mermaid` 12.3.0 の追加 1 行**
+      (+ `version` の更新)。v1.1.8 と v1.1.11 の全文を取得して比較:
+  - `electron-updater` 6.8.11 / `qrcode` 1.5.4 / `ws` 8.22.1 は据え置き
+  - `electron` 44.10.1 / `electron-builder` 26.18.1 / `electron-vite` 6.0.0 /
+    `vite` 8.3.5 / `typescript` 6.0.3 も据え置き (Chromium 側の更新なし)
+  - `desktopName: dev.conduit` は不変 → `StartupWMClass` と `conduit://` handler は
+    そのまま有効
+  - `scripts` に install / postinstall / prepare / 動的 fetch の新規追加なし。
+    既存の `install:linux-desktop` は手動実行の開発用 script で、package 時には走らない
+  - devDependencies の追加は `unified` / `remark-*` / `rehype-katex` など
+    Markdown 描画系で、いずれも `asarUnpack` が空のままなので `app.asar` 内に閉じる
+- [x] AppImage のサイズが 134626700 -> 180865212 bytes (+約 46 MiB) に増えた。
+      原因は `dependencies` に入った `mermaid` 12.3.0 (と新しい Markdown 描画系) で、
+      `src/renderer/src/components/MermaidDiagram.tsx` が `import('mermaid')` を
+      初回描画まで遅延させている (純 JS。native module / install script ではない)。
+      **native 依存の追加ではないので `depends` の変更は不要**
+- [x] `src/shared/updates.ts` の `updatesOff()` は不変
+      (`platform === 'linux' && !appImage` → `'linux-package'`)。wrapper が
+      `APPIMAGE` を立てない設計は 1.1.11 でも有効
+- [x] 新規 `src/renderer/src/components/MermaidDiagram.tsx` は Mermaid を
+      `securityLevel: 'strict'` で初期化し、SVG を
+      `dangerouslySetInnerHTML` で差し込む。strict は SVG 内の script / click
+      handler を無効化しラベルを sanitize する設定で、upstream が明示的に選んでいる。
+      renderer 側の表示だけで、main / `/opt` 配置に副作用なし
+- [x] `src/main/wallpaper.ts` は bot ごとの背景画像 (`bot-<version>.png`) を持つ形に
+      拡張されたが、`wallpaperRequestFile()` (`src/shared/backgroundRules.ts`) が
+      `conduit-file://background/` の host と `wallpaper.png` / `bot-<整数>.png` の
+      形だけを通す。任意 path を page から読ませる経路は無く、`userData/background/`
+      配下に閉じている。`/opt` 配置の packaged 実行に副作用なし
+- [x] **注意して見た点**: `src/main/browserSignins.ts` (+185/-21) が
+      ユーザー自身の Chrome / Edge / Brave / Chromium を「プロファイルのコピー上で
+      hidden 起動」し、cookie を DevTools の pipe 経由で読む機能を持つ。
+      これは 1.1.11 で新規に入った権限の広い処理なので記録しておく:
+  - 起動はユーザーが明示的に頼んだときだけ (Settings > Browser > この computer)。
+    自動・無条件には走らない
+  - Conduit 自身は cookie を復号しない。ユーザーのブラウザに自分の store を
+    復号させる。読み取りは `--remote-debugging-pipe` で Conduit が起動した
+    プロセスとの pipe のみ (TCP port は開かない)
+  - コピーした profile は cookie store だけを持ち、読み終わり次第削除する
+  - ブラウザ本体は PATH / `/opt/<bin>/<bin>` / `/snap/bin` から見つけるのみで、
+    package 側の依存ではない (無ければ機能が「提供されない」だけで落ちない)。
+    `depends` / `optdepends` の追加は不要
+  - package 時・build 時に走る処理ではない (install script でも postinst でもない)
+- [x] macOS 専用の `appBoundSignins` (Chrome / Edge on Windows の app-bound
+      encryption 判定) は Linux では常に false 側で、Linux の分岐に影響しない
+- [x] `src/main/index.ts` (+59/-9) の差分は docked chat / webview の preload と
+      browser tab の扱いで、`/opt` 配置・desktop entry・sandbox 設定の変更は無い
+      (`chrome-sandbox` を setuid にしない方針はそのまま成立)
+- [x] `prepare()` / `package()` / `depends` / `optdepends` / `options` は 1.1.8 から
+      1 行も変えていない (PKGBUILD の差分は `pkgver` / `pkgrel` / AppImage sha256 の
+      3 行のみ)
+- [x] `makepkg --verifysource` が rc=0 で成功 (2026-12-06)。
+      `Conduit-1.1.11-...AppImage` / LICENSE とも新規取得して Passed
+- [ ] **未実施**: 1.1.11 の payload 展開と `DT_NEEDED` の再取得。この phase には
+      squashfs (AppImage) を展開するツールが無い (`archive_list` は
+      "This does not look like a tar archive" で失敗する)。`archive_*` /
+      `binary_scan` はいずれも tar 前提で、`fetch` した AppImage を展開できない。
+      判断材料は「`electron-builder.yml` が byte 同一」「`electron` の version が
+      不変」「`asarUnpack` が空のまま」「追加された依存は純 JS の `mermaid` だけ」で、
+      AppImage の中身の構成 (icon path / desktop file 名 / `chrome-sandbox` の有無 /
+      native 依存) はこれらから決まるため、変化していないと判断した。
+      実物の確認は build 時の `makepkg` と install 検証で行う
+
+## 検証結果 (1.1.8、履歴)
 
 - [x] source URL は upstream 公式 repo (`kaishi00/hermes-conduit-desktop`) の
       GitHub Release asset。domain / owner の変更なし。typosquat / mirror spoof なし
@@ -178,7 +281,7 @@ Electron + React のデスクトップクライアント。
       (`platform === 'linux' && !appImage` → `'linux-package'`)。wrapper 設計は有効
 - [x] `makepkg --verifysource` が rc=0 で成功 (2026-12-01)
 - [ ] **未実施**: 1.1.5 の payload 展開と `DT_NEEDED` の再取得 (squashfs を
-      展開するツールが無い)。1.1.7 / 1.1.8 でも同じ理由で未実施
+      展開するツールが無い)。1.1.7 / 1.1.8 / 1.1.11 でも同じ理由で未実施
 
 ### 1.1.3 時に確認済みの内容 (1.1.4 以降も構成が同じと判断している根拠)
 
@@ -225,6 +328,7 @@ Electron + React のデスクトップクライアント。
 | arch | `x86_64` のみ | `[nekono]` は `repo/x86_64/` のみ配信。upstream は arm64 AppImage も出すが、この repo の対象外 |
 | desktop entry | `dev.conduit.desktop` / `StartupWMClass=dev.conduit` | upstream の app id に合わせる。`conduit://` の handler もこの entry |
 | package 名 | `hermes-conduit-desktop-bin` | AUR に無い。`cogwheel0/conduit` (Open WebUI クライアント) と区別する |
+| Node 依存の扱い | `dependencies` の `mermaid` などを pacman 依存にしない | `mermaid` は純 JS で `out/` に bundle され `app.asar` 内に入る。pacman 側に同名 package を要求すると version 衝突の元になるだけで、実行時には使われない |
 
 ## リスク
 
@@ -236,12 +340,19 @@ Electron + React のデスクトップクライアント。
 - 1.1.4 以降 payload の実物展開ができていない (上記「未実施」)。
   `app.asar` の中身は release ごとに変わるので、install 検証での起動確認を
   省略しない
-- 1.1.8 は背景画像 (wallpaper) と passkey / browser sign-in 周りの追加が中心。
-  `asarUnpack` が空のままで同梱物はすべて `app.asar` 内に閉じているが、
-  install 検証では背景画像の選択 (file dialog + 縮小 + `userData` への書き出し) と
-  passkey の browser 分割 preload も一度起動して確認する
-- 1.1.8 の `src/renderer/src/styles/app.css` は +1117/-166 と大きい (背景画像対応)。
-  CSS のみで packaging には影響しないが、起動確認は省略しない
+- 1.1.11 で `dependencies` に `mermaid` が入り、AppImage が +46 MiB になった
+  (134626700 -> 180865212 bytes)。展開後のサイズも増えているので、install 検証で
+  ディスク使用量と、Mermaid 図を含む返答の描画 (```mermaid ブロック) を一度確認する。
+  `MermaidDiagram.tsx` は `securityLevel: 'strict'` 固定だが、描画結果を
+  `dangerouslySetInnerHTML` で入れているので、レンダリングの確認は省略しない
+- 1.1.11 の `src/main/browserSignins.ts` はユーザーのブラウザの cookie を
+  (ブラウザ自身に復号させて) 読む。ユーザーが明示的に頼んだときだけ動く設計だが、
+  権限の広い処理なので、install 検証では「勝手には走らない」ことを確認する。
+  Linux では Chrome / Edge / Brave / Chromium / Firefox を PATH 等から探すだけで、
+  package 側の依存にはしない (無ければ機能が提供されないだけ)
+- 1.1.11 の差分は `src/renderer/**` が中心で、`app.css` / `strings.json` /
+  `ipc.ts` などは compare API が patch を返さない大きさの変更になっている。
+  行数は不明だが、いずれも renderer / 共有型で packaging には影響しない
 - 資格情報は `~/.config/Conduit/connection.json` に safeStorage の暗号文で入り、
   鍵は Secret Service (この環境では `pass-secret-broker`) が持つ。package 側で
   平文を扱うことはない
@@ -251,9 +362,12 @@ Electron + React のデスクトップクライアント。
 **approve** — build host で `makepkg -s --sign --key 483D...` 可。
 upstream の AppImage を展開して `/opt` に置き、wrapper から起動する。
 self-update は upstream 側で無効になり、更新は `nvchecker` → pkgver bump で行う。
-1.1.8 は `electron-builder.yml` が完全に未変更、`package.json` の差分は `version`
-1 行のみ、`dependencies` / `electron` の version / `desktopName` / `updatesOff()`
-判定がいずれも 1.1.7 と同一のため、pkgver と checksum の更新のみで足りる。
+1.1.11 は `electron-builder.yml` と `electron.vite.config.mts` が byte 同一、
+`package.json` の差分は `version` と `dependencies` への純 JS の `mermaid` 追加のみ、
+`electron` の version / `desktopName` / `updatesOff()` 判定がいずれも 1.1.8 と同一の
+ため、pkgver と checksum の更新のみで足りる (`depends` の変更は不要)。
+サイズ増 (+46 MiB) と browser sign-in の cookie 読み取りだけは install 検証で
+実物を確認する。
 
 ## 更新履歴
 
@@ -267,6 +381,7 @@ self-update は upstream 側で無効になり、更新は `nvchecker` → pkgve
 | 2026-12-03 | 1.1.7-1 | (this PR) | `b3cc182db658f5f9ed1edd8adcf3ef2b26918152` (v1.1.7) | pkgver bump のみ。差分 143 commit / 300 file (1.1.5 からの累積。1.1.6 を含む)。`electron-builder.yml` の差分は `afterPack: ./scripts/mac-executable-uuid.mjs` の 1 行のみで、この hook は `electronPlatformName` が darwin / mas 以外なら即 return する mac 専用のもの。`linux:` 節 / `appId` / `desktopName` / `asarUnpack: []` / `extraResources` filter は 1.1.5 と完全一致で、`package()` の icon path と desktop entry 名は有効なまま。`dependencies` と `electron` / `electron-builder` / `electron-vite` の version も不変、`scripts` に install / postinstall / prepare / 動的 fetch の新規追加なし (追加は demo 用 `build:demo` / `test:demo`)。`updatesOff()` の `linux-package` 判定は不変で、1.1.7 の `updates.ts` 差分は macOS の Squirrel staging 待ちのみ。`graphics.ts` の `restartApp()` も `APPIMAGE` 未設定時の既定 relaunch のまま。新規 `devProfile.ts` は `!app.isPackaged` 限定で packaged 実行に影響なし。AppImage sha256 は release asset digest・`latest-linux.yml` の size・独立実測 (134519775 bytes) の 3 つで一致し `makepkg --verifysource` rc=0。LICENSE は 1.1.5 と同一 digest。depends 据え置き。payload の実物展開と `DT_NEEDED` 再取得はこの phase でも未実施 (squashfs を展開するツールが無い)。 |
 | 2026-12-03 | 1.1.8-1 | (this PR) | `9b80fa191f2ddd6ff400ad26368287d3e1ad12ce` (v1.1.8) | pkgver bump のみ。差分 49 commit / 156 file。**`electron-builder.yml` は compare API のファイル一覧に現れず完全に未変更** (`linux:` 節 / `appId` / `desktopName` / `asarUnpack: []` / `extraResources` / `afterPack` を v1.1.8 の実 file で確認)。`package.json` の差分は `version` の 1 行のみで、`dependencies` (electron-updater 6.8.11 / qrcode 1.5.4 / ws 8.22.1)、`electron` 44.10.1 / `electron-builder` 26.18.1 / `electron-vite` 6.0.0、`scripts` はすべて不変 (install / postinstall / 動的 fetch の新規追加なし)。`electron.vite.config.mts` の差分は preload の `isolatedEntries: true` と `benchPage` entry 追加のみで `out/` 構成は不変。`updatesOff()` の `linux-package` 判定は不変で wrapper 設計は有効。新規 `src/main/wallpaper.ts` は `userData` 配下にのみ書き、network / 任意 path 読み出しは無し。AppImage sha256 は release asset digest・`latest-linux.yml` の size (134626700)・独立実測 (134626700 bytes) の 3 つで一致し `makepkg --verifysource` rc=0 (両 file 新規取得、stale cache hint 無し)。LICENSE は 1.1.7 と同一 digest。depends 据え置き。payload の実物展開と `DT_NEEDED` 再取得はこの phase でも未実施 (squashfs を展開するツールが無い。`archive_diff` も glob を wildcard として渡せず失敗したため、差分確認は raw.githubusercontent から file 単位で実施)。 |
 | 2026-12-06 | 1.1.8-2 | (this PR) | — (pkgrel bump のみ) | `pkgrel` +1 (deps changed): nss 3.134-1 → 3.135-1 |
+| 2026-12-06 | 1.1.11-1 | (this PR) | `100cba01cbe06ae57bb6cbd55049bb438483926f` (v1.1.11) | pkgver bump のみ (Issue #893)。`1.1.9` / `1.1.10` は飛ばして `v1.1.8...v1.1.11` の compare (121 commit / 275 file) で範囲全体を確認。**`electron-builder.yml` と `electron.vite.config.mts` は 1.1.8 と byte 同一** (sha256 `a279fd2c...` / `1314aad4...`) で、`linux:` 節 / `appId` / `desktopName` / `asarUnpack: []` / `extraResources` / `files` / `afterPack` はいずれも不変。`package.json` の差分は `version` と `dependencies` への `mermaid` 12.3.0 追加のみで、`electron` 44.10.1 / `electron-builder` 26.18.1 / `electron-vite` 6.0.0 / `desktopName: dev.conduit` は据え置き、install / postinstall / 動的 fetch の新規追加なし。AppImage は 134626700 → 180865212 bytes (+46 MiB) と大きくなったが、原因は純 JS の `mermaid` bundle (`MermaidDiagram.tsx` が遅延 import、`securityLevel: 'strict'`) で native 依存ではないため `depends` は据え置き。`updatesOff()` の `linux-package` 判定は不変で wrapper 設計は有効。`wallpaper.ts` の bot 別背景画像は `conduit-file://background/` の限定 path のみ。`browserSignins.ts` がユーザーのブラウザ cookie を (ブラウザ自身に復号させて) 読む機能を持つが、ユーザー起動のオプトインで pipe 経由・profile コピーは即削除、package 時には走らない (ブラウザは PATH 探索のみで依存追加なし)。AppImage sha256 は release asset digest・`latest-linux.yml` の size (180865212)・独立実測 (180865212 bytes) の 3 つで一致し `makepkg --verifysource` rc=0 (両 file 新規取得、stale cache hint 無し)。LICENSE は 1.1.8 と同一 digest。payload の実物展開と `DT_NEEDED` 再取得はこの phase でも未実施 (squashfs を展開するツールが無い)。 |
 
 ## 更新方針
 
