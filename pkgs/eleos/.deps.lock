@@ -3,4 +3,4 @@
 # Source: pkgs/eleos/.SRCINFO (depends + makedepends entries).
 # Format: 1 line per package: <name>=<full-version>
 
-go=2:1.27.4-1
+go=2:1.27.5-1
