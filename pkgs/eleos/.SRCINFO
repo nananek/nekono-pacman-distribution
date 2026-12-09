@@ -1,7 +1,7 @@
 pkgbase = eleos
 	pkgdesc = Lightweight nftables firewall configured with YAML and applied over netlink
 	pkgver = 0.8.7
-	pkgrel = 1
+	pkgrel = 2
 	url = https://github.com/nexryai/eleos
 	arch = x86_64
 	license = MIT

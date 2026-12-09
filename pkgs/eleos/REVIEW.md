@@ -166,6 +166,7 @@ upstream repo と [nekono] の両方に存在し得るため、client 側で両 
 | 2026-11-11 | 0.8.5-1 | (this PR) | `50ffcf8b` (tag `v0.8.5`) | 受入 (自家 PKGBUILD 新規作成) |
 | 2026-11-13 | 0.8.6-1 | (this PR) | `3b227778` (tag `v0.8.6`) | 受入。Go source 変更なし、差分は systemd unit の hardening と upstream の Arch packaging (`packaging/arch/`, release workflow) のみ。`depends` / `makedepends` 不変 |
 | 2026-11-14 | 0.8.7-1 | (this PR) | `276ce1ff` (tag `v0.8.7`) | 受入。Go source / `go.mod` / `go.sum` / systemd unit / `config.default.yml` すべて byte 一致。差分は新規 `docs/` (Astro site) と release / snap workflow、`eleos.spec`、upstream `packaging/arch/` のみ。`depends` / `makedepends` 不変。実機検証は未実施 (source 同一のため) |
+| 2026-12-09 | 0.8.7-2 | (this PR) | — (pkgrel bump のみ) | `pkgrel` +1 (deps changed): go 2:1.27.4-1 → 2:1.27.5-1 |
 
 ### 次回 bump 時の確認点
 
