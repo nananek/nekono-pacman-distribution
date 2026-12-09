@@ -116,3 +116,4 @@ upstream の新 release (0.11.6 等) が出たら:
 | 2026-12-04 | 0.11.5-7 (build fix) | (this PR) | `2c5feed9496e4c6f382052a95d75d67c6f1caede` (v0.11.5) | build VM で bluer 0.17.3 が現行 stable rustc で 19 errors (never type fallback)。prepare() に `cargo update -p bluer --precise 0.17.4` を追加 (0.17.4 が同 rustc で通ることを最小 crate で実測)。pkgrel は AUR と同じ 7 のまま (まだ未 publish) |
 | 2026-12-06 | 0.11.5-8 | (this PR) | — (pkgrel bump のみ) | `pkgrel` +1 (deps changed): nodejs 26.13.1-2 → 26.14.0-1, pnpm 12.25.1-1 → 12.26.0-1 |
 | 2026-12-08 | 0.11.5-9 | (this PR) | — (pkgrel bump のみ) | `pkgrel` +1 (deps changed): pnpm 12.26.0-1 → 12.27.0-1, protobuf 36.1-1 → 36.2-1 |
+| 2026-12-09 | 0.11.5-10 | (this PR) | — (pkgrel bump のみ) | `pkgrel` +1 (deps changed): nodejs 26.14.0-1 → 26.14.0-2, pnpm 12.27.0-1 → 12.28.0-1 |
