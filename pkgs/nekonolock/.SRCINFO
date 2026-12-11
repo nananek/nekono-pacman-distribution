@@ -1,7 +1,7 @@
 pkgbase = nekonolock
 	pkgdesc = Sway screen locker unlocked by an OpenPGP card challenge or a password
 	pkgver = 0.4.0
-	pkgrel = 2
+	pkgrel = 3
 	url = https://github.com/nananek/nekonolock
 	arch = x86_64
 	license = MIT

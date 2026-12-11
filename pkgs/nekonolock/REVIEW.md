@@ -150,3 +150,4 @@ upstream で新 release (= v0.4.0 等) が出たら:
 | 2026-11-23 | 0.3.4-1 | (this PR) | `752a53a3904b5219ca1f0e97a738ba01fb093970` | 0.3.4 patch (依存 crate 更新、 nix 0.32 の `accept4` が `AsFd` 化したことに追従して `unsafe fn own_fd` を削除)。 depends / systemd unit / PAM / 同梱 file 5 点は不変。 tag GPG 署名 verified、 tag archive sha256 を 2 回独立取得で一致確認 |
 | 2026-11-28 | 0.4.0-1 | (this PR) | `91e8863791b28d1c1aeb9a2c8aa6a4ce7f1b6a85` | 0.4.0 minor bump (sudo の署名を root 管理の一時 gpg-agent に分離、 `timestamp_type=tty` の sudoers drop-in、 F001 の誤 PIN 認証と F002 の opt-out 時 drop-in 削除を修正)。 depends 不変、 sudo.toml のみ hash 更新。 tag GPG 署名 verified、 tag archive sha256 を 2 回独立取得で一致確認 |
 | 2026-12-01 | 0.4.0-2 | (this PR) | — (pkgrel bump のみ) | `pkgrel` +1 (deps changed): rust 1:1.100.0-1 → 1:1.100.1-1 |
+| 2026-12-11 | 0.4.0-3 | (this PR) | — (pkgrel bump のみ) | `pkgrel` +1 (deps changed): libxkbcommon 1.13.2-1 → 1.13.3-1 |
