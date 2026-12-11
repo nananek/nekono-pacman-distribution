@@ -3,8 +3,8 @@
 # Source: pkgs/pass-secret-broker/.SRCINFO (depends + makedepends entries).
 # Format: 1 line per package: <name>=<full-version>
 
-dbus=1.16.4-1
+dbus=1.16.6-1
 gcc-libs=16.2.1+r23+gd564253eb6c8-1
-glibc=2.44+r78+gfcfb867c58ab-1
+glibc=2.44+r95+ga19add984c22-1
 gnupg=2.4.9-4
 rust=1:1.100.1-1
