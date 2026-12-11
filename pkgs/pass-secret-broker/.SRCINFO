@@ -1,7 +1,7 @@
 pkgbase = pass-secret-broker
 	pkgdesc = Per-app Secret Service isolation for sandboxed desktop apps
 	pkgver = 0.2.0
-	pkgrel = 3
+	pkgrel = 4
 	url = https://github.com/nananek/pass-secret-broker
 	arch = aarch64
 	arch = x86_64
