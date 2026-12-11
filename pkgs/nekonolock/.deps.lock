@@ -4,7 +4,7 @@
 # Format: 1 line per package: <name>=<full-version>
 
 gnupg=2.4.9-4
-libxkbcommon=1.13.2-1
+libxkbcommon=1.13.3-1
 pam=1.7.3-1
 rust=1:1.100.1-1
 ttf-dejavu=2.37+18+g9b5d1b2f-8
