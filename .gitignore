@@ -37,3 +37,6 @@ repo/
 # env-specific
 .env
 *.local
+deploy/broker/authorized_keys
+deploy/broker/secrets/
+deploy/broker/data/

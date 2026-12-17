@@ -1,0 +1,13 @@
+.git
+.gitignore
+pkgs
+repo
+newver.json
+oldver.json
+*.pyc
+__pycache__
+deploy/broker/.env
+deploy/broker/authorized_keys
+deploy/broker/secrets
+deploy/broker/data
+.tmp

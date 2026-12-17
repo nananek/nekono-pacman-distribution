@@ -164,6 +164,24 @@ compose 一式を `deploy/dist/` に用意している (nekono-dist0 でデプ�
 手順は `deploy/dist/README.md` 参照。配信ホストのプロビジョニングと client の
 `Server` URL 差し替えは ansible-nekonodesk 側で行う。
 
+## Muse 接続 (Tailscale 経由の broker + QEMU builder)
+
+OpenCode 依存をやめ、Muse / ChatGPT の Tailscale connector (SSH) から
+daily-ops を回す構成を `deploy/broker/` に置いている。`teyvat` 上には
+rootful Docker Compose だけを置き、専用ユーザーは作らない。
+
+- `tailscale`: `ghcr.io/nananek/ts-docker-distroless:nightly` (userspace sidecar)
+- `nekono-pacman-broker`: 本 repo の `Dockerfile` が作る distroless image
+  (`ghcr.io/nananek/nekono-pacman-broker`) を GHCR で配布。SSH endpoint は
+  このコンテナの `127.0.0.1:2222` で、shell ではなく typed tool の JSON lines
+  だけを受ける。
+- `nekono-pacman-builder`: SSH セッションで初めて tool を呼んだときに broker
+  が QEMU で起動する ephemeral Arch VM。`internal/tool` の typed tool を
+  vsock 越しに実行し、セッション終了で破棄する。
+
+手順・secrets の置き方・SSH の使い方・egress allowlist (nvchecker を含む) は
+`deploy/broker/README.md`、設計判断は `docs/decisions.md` を参照。
+
 ## License
 
 本リポジトリは [**0BSD (Zero-clause BSD)**](https://opensource.org/license/0bsd)

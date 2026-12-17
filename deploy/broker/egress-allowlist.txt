@@ -1,0 +1,52 @@
+# Egress allowlist for the nekono-pacman-builder VM / broker helpers.
+#
+# The broker copies this file into the builder guest as
+# /etc/nekono-pacman/egress-allowlist.txt. The list is intentionally generous
+# enough for the daily-ops runbook:
+#   - pacman / makepkg (Arch mirrors + PKGBUILD source= hosts, added dynamically)
+#   - gh (GitHub API, web and git push)
+#   - bin/publish + bin/dist verification (nekono-dist0 on the tailnet; add its
+#     exact tailnet hostname below when deploying)
+#   - nvchecker + upstream investigation: GitHub releases/assets, AUR,
+#     archlinux.org, PyPI, npm, crates.io and the few release hosts used by the
+#     repo's packages. Keeping these here avoids surprises when Muse runs
+#     bin/check-upstream / nvchecker itself.
+#
+# One hostname per line; '#' starts a comment. tailnet hosts (*.ts.net) are
+# allowed only for nekono-dist0 and the rga endpoint below.
+
+# --- Arch Linux official mirrors (geo-aware; keep multiple) ---
+geo.mirror.pkgbuild.com
+mirror.rackspace.com
+mirrors.kernel.org
+ftp.jaist.ac.jp
+mirror.jre233.net
+mirrors.tuna.tsinghua.edu.cn
+mirror.archlinux.tw
+
+# --- pacman metadata / AUR ---
+archlinux.org
+www.archlinux.org
+aur.archlinux.org
+
+# --- GitHub (gh CLI, git push, releases, raw files, redirects) ---
+github.com
+api.github.com
+codeload.github.com
+raw.githubusercontent.com
+objects.githubusercontent.com
+release-assets.githubusercontent.com
+uploads.github.com
+
+# --- nvchecker / upstream investigation ---
+registry.npmjs.org
+pypi.org
+files.pythonhosted.org
+crates.io
+static.crates.io
+index.crates.io
+dl.google.com
+releases.astral.sh
+# nvchecker source = "cmd" scrapers in .github/scripts/nvchecker-scrapers/
+debuyoko.com
+togilab.com
