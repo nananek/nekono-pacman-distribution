@@ -9,5 +9,5 @@ libayatana-appindicator=0.6.1-1
 libsoup3=3.8.2-1
 nodejs=26.15.0-1
 pnpm=12.29.0-1
-protobuf=36.2-1
+protobuf=37.0-1
 webkit2gtk-4.1=2.54.5-1
