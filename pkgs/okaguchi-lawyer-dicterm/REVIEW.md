@@ -112,3 +112,4 @@ upstream で更新があれば:
 | 2026-11-05 | 20201122-11 | (this PR) | `pkgrel` +1 (deps changed): python 3.14.8-1 → 3.14.9-1 |
 | 2026-11-11 | 20201122-12 | (this PR) | — (pkgrel bump のみ) | `pkgrel` +1 (deps changed): python 3.14.9-1 → 3.14.10-1 |
 | 2026-12-08 | 20201122-13 | (this PR) | — (pkgrel bump のみ) | `pkgrel` +1 (deps changed): protobuf 36.1-1 → 36.2-1, python-protobuf 36.1-1 → 36.2-1 |
+| 2026-12-17 | 20201122-14 | (this PR) | — (pkgrel bump のみ) | `pkgrel` +1 (deps changed): protobuf 36.2-1 → 37.0-1, python-protobuf 36.2-1 → 37.0-1 |
