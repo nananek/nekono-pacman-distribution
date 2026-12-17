@@ -47,7 +47,12 @@ Muse / ChatGPT の Tailscale connector から SSH で入り、repo の daily-ops
   指定する。VM 起動ごとに overlay を作るのでベース image 自体は書き換えない。
   `nftables` が無いと egress firewall は適用されない。
 - QEMU は broker コンテナ内で動くため、ホストに qemu package は不要。
-  渡す device は `/dev/kvm` だけ（`doctor` 等のため privileged にはしない）。
+  渡す device は `/dev/kvm` と `/dev/vhost-vsock` だけ（`doctor` 等のため
+  privileged にはしない）。ホスト側で `modprobe vhost_vsock`（または
+  `/etc/modules-load.d/` で module をロード）しておく。
+- Docker の既定 seccomp は `socket(AF_VSOCK)` を拒否するため、broker は
+  `seccomp/broker.json`（Docker 既定 profile + AF_VSOCK 許可）を使う。
+  tailscale sidecar は `seccomp/tailscale.json`。
 
 ## セットアップ
 

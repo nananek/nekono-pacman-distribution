@@ -32,14 +32,13 @@ RUN set -eux; \
     chmod 1777 /out/rootfs/tmp; \
     for bin in /usr/bin/qemu-system-x86_64 /usr/bin/qemu-img /usr/bin/xorriso; do \
       cp --parents -a "$bin" /out/rootfs; \
-      ldd "$bin" | awk '{for (i=1; i<=NF; i++) if ($i ~ /^\//) print $i}' | sort -u | while read -r lib; do \
+      ldd "$bin" | awk '{for (i=1; i<=NF; i++) if ($i ~ /^\//) { sub(/^\/lib64\//, "/usr/lib64/", $i); print $i }}' | sort -u | while read -r lib; do \
         mkdir -p "/out/rootfs$(dirname "$lib")"; \
-        cp -L --parents -a "$lib" /out/rootfs; \
+        cp --parents -a -L "$lib" /out/rootfs; \
       done; \
     done; \
-    # Dynamic loader path expected by Arch binaries.
-    mkdir -p /out/rootfs/lib64; \
-    cp -L /usr/lib/ld-linux-x86-64.so.2 /out/rootfs/lib64/ld-linux-x86-64.so.2; \
+    # distroless の /lib64 は /usr/lib64 への symlink。ディレクトリを被せない。
+    rm -rf /out/rootfs/lib64; \
     # QEMU firmware / module data.
     for d in /usr/lib/qemu /usr/share/qemu /usr/share/seabios /usr/share/edk2; do \
       if [ -e "$d" ]; then cp -a --parents "$d" /out/rootfs; fi; \

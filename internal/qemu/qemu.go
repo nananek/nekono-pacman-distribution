@@ -236,8 +236,14 @@ func cloudConfig(cfg Config) string {
 	proxy := fmt.Sprintf("http://10.0.2.2:%d", cfg.EgressProxyPort)
 	var b strings.Builder
 	b.WriteString("#cloud-config\n")
+	// The official Arch cloud image has arch (uid 1000); replace it with agent
+	// at the same uid so the host secrets/ and repo files (owned by uid 1000)
+	// stay readable through the 9p shares.
+	b.WriteString("bootcmd:\n")
+	b.WriteString("  - [ sh, -c, \"userdel -r arch 2>/dev/null || true; groupdel arch 2>/dev/null || true\" ]\n")
 	b.WriteString("users:\n")
 	b.WriteString("  - name: agent\n")
+	b.WriteString("    uid: 1000\n")
 	b.WriteString("    shell: /bin/bash\n")
 	b.WriteString("    lock_passwd: true\n")
 	b.WriteString("    groups: [wheel]\n")
@@ -276,9 +282,9 @@ func cloudConfig(cfg Config) string {
 	b.WriteString("runcmd:\n")
 	b.WriteString("  - [mkdir, -p, /run/nekono-seed]\n")
 	b.WriteString("  - [mount, -o, ro, /dev/disk/by-label/cidata, /run/nekono-seed]\n")
-	b.WriteString("  - [install, -m, 0755, /run/nekono-seed/nekono-pacman-builder, /usr/local/bin/nekono-pacman-builder]\n")
+	b.WriteString("  - [install, -m, \"0755\", /run/nekono-seed/nekono-pacman-builder, /usr/local/bin/nekono-pacman-builder]\n")
 	if cfg.Allowlist != "" {
-		b.WriteString("  - [install, -D, -m, 0644, /run/nekono-seed/egress-allowlist.txt, /etc/nekono-pacman/egress-allowlist.txt]\n")
+		b.WriteString("  - [install, -D, -m, \"0644\", /run/nekono-seed/egress-allowlist.txt, /etc/nekono-pacman/egress-allowlist.txt]\n")
 	}
 	b.WriteString("  - [umount, /run/nekono-seed]\n")
 	b.WriteString("  - [mkdir, -p, /work]\n")

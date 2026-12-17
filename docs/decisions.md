@@ -9,8 +9,10 @@ daily-ops を回す。構成は次のとおり:
 
 - **ホスト (`teyvat`)**: rootful Docker のみ。専用ユーザー・systemd unit・
   Arch tool は追加しない。rootful だがコンテナは `cap_drop: ALL` +
-  `no-new-privileges`、`/var/run/docker.sock` は渡さない。`/dev/kvm` だけ
-  渡す。
+  `no-new-privileges`、`/var/run/docker.sock` は渡さない。`/dev/kvm` と
+  `/dev/vhost-vsock` を渡す。Docker 既定 seccomp は `socket(AF_VSOCK)` を
+  拒否するため `deploy/broker/seccomp/broker.json` (既定 profile +
+  AF_VSOCK 許可) を broker に適用する。
 - **`tailscale` コンテナ**: `ghcr.io/nananek/ts-docker-distroless:nightly`
   (userspace networking、shell なし、Tailscale SSH 無効)。ephemeral auth
   key は環境変数のみ。`tailscale serve --tcp=22` を

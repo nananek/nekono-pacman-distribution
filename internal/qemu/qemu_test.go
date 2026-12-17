@@ -89,10 +89,10 @@ func TestCloudConfigMountsAndStartsAgent(t *testing.T) {
 		RepoDir: "/data/repo", SecretsDir: "/data/sec", Allowlist: "/data/egress.txt",
 	})
 	for _, want := range []string{
-		"#cloud-config", "name: agent", "mount -t 9p",
+		"#cloud-config", "name: agent", "uid: 1000", "userdel -r arch", "mount -t 9p",
 		"repo /work", "secrets /home/agent/.config",
 		"nekono-pacman-builder", "\"-repo\", \"/work\"", "egress-allowlist.txt",
-		"http://10.0.2.2:18080", "egress.nft", "nft -f",
+		"http://10.0.2.2:18080", "egress.nft", "nft -f", "\"0755\"", "\"0644\"",
 		"\"--unit=nekono-pacman-builder\"", "\"--uid=agent\"", "no_proxy=localhost,127.0.0.1,10.0.2.2",
 	} {
 		if !strings.Contains(ud, want) {

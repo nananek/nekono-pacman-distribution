@@ -49,11 +49,14 @@ services:
     network_mode: "service:tailscale"
     depends_on:
       - tailscale
-    # Dockerfile は /dev/kvm を root 所有のまま開くため 0:0。cap_drop ALL +
-    # no-new-privileges で root 権限は最小化する。
+    # Dockerfile は /dev/kvm を root 所有のまま開くため 0:0。vhost-vsock は
+    # AF_VSOCK ソケットと /dev/vhost-vsock の両方が必要 (後者は既定 seccomp が
+    # AF_VSOCK を拒否するため broker.json で許可している)。
+    # cap_drop ALL + no-new-privileges で root 権限は最小化する。
     user: "0:0"
     devices:
       - /dev/kvm:/dev/kvm
+      - /dev/vhost-vsock:/dev/vhost-vsock
     volumes:
       - broker-state:/var/lib/nekono-pacman-broker
       - ./data/repo:/work
@@ -84,6 +87,7 @@ services:
       - /run:rw,noexec,nosuid,size=64m
     security_opt:
       - no-new-privileges:true
+      - seccomp=./seccomp/broker.json
 
 volumes:
   tailscale-state:
