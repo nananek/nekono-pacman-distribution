@@ -68,3 +68,4 @@ dotfiles の wrapper 登録で行う。旧 `Default/` store は自動移行し�
 | 2026-11-29 | 0.2.0-2 | (this PR) | `groups=('pass')` を削除。group 名 `pass` が公式 package `pass` と衝突し、Ansible の pacman module が `-S pass` を group 展開して廃止済み `pass-secret-service` を引き込んでいた。package 本体と unit は 0.2.0 から不変 |
 | 2026-12-01 | 0.2.0-3 | (this PR) | — (pkgrel bump のみ) | `pkgrel` +1 (deps changed): rust 1:1.100.0-1 → 1:1.100.1-1 |
 | 2026-12-11 | 0.2.0-4 | (this PR) | — (pkgrel bump のみ) | `pkgrel` +1 (deps changed): dbus 1.16.4-1 → 1.16.6-1, glibc 2.44+r78+gfcfb867c58ab-1 → 2.44+r95+ga19add984c22-1 |
+| 2026-12-17 | 0.2.0-5 | (this PR) | — (pkgrel bump のみ) | `pkgrel` +1 (deps changed): rust 1:1.100.1-1 → 1:1.100.1-2 |
