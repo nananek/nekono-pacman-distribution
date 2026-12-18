@@ -43,6 +43,7 @@ uploads.github.com
 registry.npmjs.org
 # corepack downloads the pinned Yarn 4 release (npx yarn/corepack install)
 repo.yarnpkg.com
+registry.yarnpkg.com
 pypi.org
 files.pythonhosted.org
 crates.io
