@@ -344,6 +344,7 @@ func cloudConfig(cfg Config) string {
 	b.WriteString("      export no_proxy=localhost,127.0.0.1,10.0.2.2\n")
 	b.WriteString("      export NO_PROXY=localhost,127.0.0.1,10.0.2.2\n")
 	b.WriteString("      export ELECTRON_GET_USE_PROXY=1\n")
+	b.WriteString("      export NODE_USE_ENV_PROXY=1\n")
 	b.WriteString("      export GLOBAL_AGENT_HTTP_PROXY=" + proxy + "\n")
 	b.WriteString("      export GLOBAL_AGENT_HTTPS_PROXY=" + proxy + "\n")
 	b.WriteString("      export GLOBAL_AGENT_NO_PROXY=localhost,127.0.0.1,10.0.2.2\n")
@@ -414,6 +415,9 @@ func cloudConfig(cfg Config) string {
 		// @electron/get/got, yarn, npm/npx) need explicit proxy awareness;
 		// nftables drops direct connections, so without these they time out.
 		"--setenv=ELECTRON_GET_USE_PROXY=1",
+		// Node 24+ built-in fetch/http honors HTTPS_PROXY with this flag;
+		// corepack (npx yarn/corepack install) otherwise connects directly.
+		"--setenv=NODE_USE_ENV_PROXY=1",
 		"--setenv=GLOBAL_AGENT_HTTP_PROXY="+proxy,
 		"--setenv=GLOBAL_AGENT_HTTPS_PROXY="+proxy,
 		"--setenv=GLOBAL_AGENT_NO_PROXY=localhost,127.0.0.1,10.0.2.2",

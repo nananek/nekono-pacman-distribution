@@ -154,8 +154,8 @@ Muse の調査が詰まらないよう、次を含む:
    `10.0.2.2:18080` の proxy だけ許可する。
 3. builder agent と子プロセスは `http_proxy` / `https_proxy` =
    `http://10.0.2.2:18080` を使う（sudo は `env_keep` で透過）。
-   Node 系のビルド処理向けに `ELECTRON_GET_USE_PROXY=1`・`GLOBAL_AGENT_*`
-   (`@electron/get` / `got` 用) と `YARN_*`・`npm_config_*` proxy も渡す。
+   Node 系のビルド処理向けに `ELECTRON_GET_USE_PROXY=1`・`NODE_USE_ENV_PROXY=1`・
+   `GLOBAL_AGENT_*` (`@electron/get` / `got` 用) と `YARN_*`・`npm_config_*` proxy も渡す。
 
 前提として **builder のベース image に `nftables` が入っていること**。
 無い場合 cloud-init は警告を出すだけで firewall は適用されない
