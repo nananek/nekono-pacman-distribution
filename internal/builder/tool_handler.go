@@ -20,8 +20,9 @@ func NewToolHandler(env *tool.Env, reg *tool.Registry) Handler {
 			return Response{OK: true, Summary: "pong"}
 		case "list_tools":
 			type item struct {
-				Name string `json:"name"`
-				Desc string `json:"desc"`
+				Name   string          `json:"name"`
+				Desc   string          `json:"desc"`
+				Params json.RawMessage `json:"params,omitempty"`
 			}
 			names := append([]string(nil), reg.Names()...)
 			sort.Strings(names)
@@ -31,7 +32,7 @@ func NewToolHandler(env *tool.Env, reg *tool.Registry) Handler {
 				if !ok {
 					continue
 				}
-				items = append(items, item{Name: f.Name, Desc: f.Desc})
+				items = append(items, item{Name: f.Name, Desc: f.Desc, Params: f.Params})
 			}
 			data, _ := json.Marshal(map[string]any{"tools": items})
 			return Response{OK: true, Summary: fmt.Sprintf("%d tools", len(items)), Data: data}

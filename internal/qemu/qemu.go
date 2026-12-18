@@ -155,13 +155,36 @@ func (m *Manager) NewSession(ctx context.Context) (*Session, error) {
 	if err != nil {
 		return nil, err
 	}
+	// QEMU (and thus the 9p server serving /work and /secrets) runs with the
+	// uid/gid that owns RepoDir (normally kts_sz = 1000), not the broker's
+	// container root. security_model=none creates new host files with the
+	// QEMU process's uid/gid; running as root would leave root-owned files in
+	// the kts_sz-owned repo and break subsequent guest writes (e.g. FETCH_HEAD).
+	cred, err := qemuCredential(m.cfg.RepoDir)
+	if err != nil {
+		logFile.Close()
+		return nil, fmt.Errorf("qemu credential: %w", err)
+	}
+	if cred != nil {
+		// The per-session dir is dropped to the repo owner uid/gid, but the
+		// parent WorkDir (state/run, created 0700 root) must be traversable
+		// (execute-only) so QEMU can open overlay.qcow2 / seed.iso / console.log.
+		if err := os.Chmod(m.cfg.WorkDir, 0o711); err != nil {
+			logFile.Close()
+			return nil, fmt.Errorf("chmod work dir for qemu: %w", err)
+		}
+		if err := chownTree(dir, int(cred.Uid), int(cred.Gid)); err != nil {
+			logFile.Close()
+			return nil, fmt.Errorf("chown work dir for qemu: %w", err)
+		}
+	}
 	cmd := exec.Command(argv[0], argv[1:]...)
 	cmd.Stdout = logFile
 	cmd.Stderr = logFile
 	cmd.Env = append(os.Environ(), "LC_ALL=C")
 	// Own process group so Close can stop qemu (and any helper it spawned)
 	// without touching the broker process itself.
-	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true, Credential: cred}
 	if err := cmd.Start(); err != nil {
 		logFile.Close()
 		return nil, fmt.Errorf("start qemu: %w", err)
@@ -180,6 +203,47 @@ func (m *Manager) NewSession(ctx context.Context) (*Session, error) {
 	}
 	m.cfg.Logf("builder VM ready cid=%d", cid)
 	return s, nil
+}
+
+// qemuCredential returns the uid/gid/groups QEMU should run as when the
+// broker container runs as root. The repo directory's owner is the target
+// (host kts_sz user); the kvm group is added so /dev/kvm and /dev/vhost-vsock
+// (usually root:kvm 0660) remain openable after dropping root.
+func qemuCredential(repoDir string) (*syscall.Credential, error) {
+	if os.Geteuid() != 0 {
+		return nil, nil
+	}
+	st, err := os.Stat(repoDir)
+	if err != nil {
+		return nil, err
+	}
+	sys, ok := st.Sys().(*syscall.Stat_t)
+	if !ok {
+		return nil, nil
+	}
+	uid, gid := sys.Uid, sys.Gid
+	groups := []uint32{}
+	seen := map[uint32]bool{gid: true}
+	for _, dev := range []string{"/dev/kvm", "/dev/vhost-vsock"} {
+		dst, err := os.Stat(dev)
+		if err != nil {
+			continue
+		}
+		if ds, ok := dst.Sys().(*syscall.Stat_t); ok && !seen[ds.Gid] {
+			groups = append(groups, ds.Gid)
+			seen[ds.Gid] = true
+		}
+	}
+	return &syscall.Credential{Uid: uid, Gid: gid, Groups: groups}, nil
+}
+
+func chownTree(root string, uid, gid int) error {
+	return filepath.Walk(root, func(path string, _ os.FileInfo, err error) error {
+		if err != nil {
+			return err
+		}
+		return os.Lchown(path, uid, gid)
+	})
 }
 
 func (m *Manager) makeOverlay(overlay string) error {
@@ -279,6 +343,35 @@ func cloudConfig(cfg Config) string {
 	b.WriteString("      export HTTPS_PROXY=" + proxy + "\n")
 	b.WriteString("      export no_proxy=localhost,127.0.0.1,10.0.2.2\n")
 	b.WriteString("      export NO_PROXY=localhost,127.0.0.1,10.0.2.2\n")
+	// The Arch cloud image starts with no pacman sync databases, and its
+	// /etc/pacman.conf includes the local [nekono] repo. Without a sync,
+	// `makepkg -s` fails with "database file for '...' does not exist".
+	// The VM is ephemeral, so sync + upgrade at boot is safe.
+	b.WriteString("  - path: /usr/local/bin/nekono-pacman-sync\n")
+	b.WriteString("    permissions: '0755'\n")
+	b.WriteString("    content: |\n")
+	for _, line := range []string{
+		"#!/bin/sh",
+		"set -u",
+		"export http_proxy=" + proxy,
+		"export https_proxy=" + proxy,
+		"export HTTP_PROXY=\"$http_proxy\"",
+		"export HTTPS_PROXY=\"$https_proxy\"",
+		"export no_proxy=localhost,127.0.0.1,10.0.2.2",
+		"export NO_PROXY=\"$no_proxy\"",
+		"for i in 1 2 3; do",
+		"  if pacman -Syu --noconfirm --disable-sandbox; then",
+		"    echo \"nekono: pacman -Syu ok\" >&2",
+		"    exit 0",
+		"  fi",
+		"  echo \"nekono: pacman -Syu failed (attempt $i); retrying\" >&2",
+		"  sleep 3",
+		"done",
+		"echo \"nekono: WARN pacman -Syu failed; continuing with missing/stale db\" >&2",
+		"exit 0",
+	} {
+		b.WriteString("      " + line + "\n")
+	}
 	b.WriteString("runcmd:\n")
 	b.WriteString("  - [mkdir, -p, /run/nekono-seed]\n")
 	b.WriteString("  - [mount, -o, ro, /dev/disk/by-label/cidata, /run/nekono-seed]\n")
@@ -296,6 +389,7 @@ func cloudConfig(cfg Config) string {
 	b.WriteString("  - [sh, -c, \"runuser -u agent -- git config --global --add safe.directory /work || true\"]\n")
 	b.WriteString("  - [sh, -c, \"modprobe vmw_vsock_virtio_transport vsock 2>/dev/null || true\"]\n")
 	b.WriteString("  - [sh, -c, \"if command -v nft >/dev/null 2>&1; then nft -f /etc/nekono-pacman/egress.nft; else echo 'nekono: nftables is missing; egress allowlist not enforced' >&2; fi\"]\n")
+	b.WriteString("  - [sh, -c, \"/usr/local/bin/nekono-pacman-sync\"]\n")
 	b.WriteString("  - [" + quotedList("systemd-run",
 		"--unit=nekono-pacman-builder",
 		"--uid=agent",

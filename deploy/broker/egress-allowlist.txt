@@ -17,6 +17,7 @@
 
 # --- Arch Linux official mirrors (geo-aware; keep multiple) ---
 geo.mirror.pkgbuild.com
+fastly.mirror.pkgbuild.com
 mirror.rackspace.com
 mirrors.kernel.org
 ftp.jaist.ac.jp

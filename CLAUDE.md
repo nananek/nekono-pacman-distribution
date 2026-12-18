@@ -470,6 +470,9 @@ bin/build-all --pending   # 末尾で repo-add まで完了。"nothing to build"
 不要になった package を [nekono] から外す手順。 `pkgs/<name>/` を消すだけでは
 **db と repo/x86_64/ の `.pkg.tar.zst` が残る** ので、別途 `repo-remove` +
 `bin/prune` が必要。 `bin/build-all` が両方を自動でやるように整えてある。
+broker / typed tool 経由では `step_retire_pr` (`bin/step-retire-pr <pkg>`) が
+repo 側の機械作業 (削除・README/nvchecker/.gitignore/CLAUDE.md 整理・署名 commit・
+push・PR 作成) をまとめて行う (merge は user 承認後)。
 
 1. ローカル (この repo, master):
    ```sh

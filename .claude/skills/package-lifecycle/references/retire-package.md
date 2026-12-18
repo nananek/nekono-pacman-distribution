@@ -26,6 +26,13 @@ ls repo/x86_64/<name>-* 2>/dev/null     # 後で「配信側から消えた」�
 
 ## Step 1: repo 側 (branch `retire/<name>`)
 
+broker / typed tool 経由 (Muse 等) は `step_retire_pr` (`bin/step-retire-pr <name>`) が
+下の機械作業 (依存元チェック → `pkgs/<name>/` 削除 → README.md / nvchecker.toml /
+.gitignore / CLAUDE.md の該当箇所削除 → 署名 commit → push → PR 作成) をまとめて行う。
+PR は作るだけで **merge は user 承認後** (`bin/step-merge <PR>`)。
+
+手動で同じことをする場合:
+
 ```sh
 git checkout -b retire/<name> origin/master
 git rm -r pkgs/<name>/
