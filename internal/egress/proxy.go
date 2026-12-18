@@ -151,7 +151,12 @@ func (p *Proxy) handle(ctx context.Context, c net.Conn) {
 		out.RequestURI = ""
 		out.Header.Del("Proxy-Connection")
 		out.Header.Del("Proxy-Authorization")
-		resp, err := http.DefaultTransport.RoundTrip(out)
+		// Some HTTP clients (e.g. axios 0.26 used by wasm-pack's
+		// binary-install) send HTTPS URLs through an HTTP proxy as an
+		// absolute-URI GET and then fail to follow the redirect because
+		// follow-redirects tries TLS to the proxy. Follow redirects here
+		// while re-checking every redirect target against the allowlist.
+		resp, err := p.followRedirects(ctx, out)
 		if err != nil {
 			writeStatus(c, http.StatusBadGateway)
 			return
@@ -162,6 +167,34 @@ func (p *Proxy) handle(ctx context.Context, c net.Conn) {
 			return
 		}
 	}
+}
+
+const maxProxyRedirects = 5
+
+func (p *Proxy) followRedirects(ctx context.Context, req *http.Request) (*http.Response, error) {
+	client := &http.Client{
+		Transport:     http.DefaultTransport,
+		CheckRedirect: p.checkRedirect,
+	}
+	return client.Do(req.WithContext(ctx))
+}
+
+func (p *Proxy) checkRedirect(next *http.Request, via []*http.Request) error {
+	if len(via) >= maxProxyRedirects {
+		return fmt.Errorf("stopped after %d redirects", maxProxyRedirects)
+	}
+	target := next.URL.Host
+	if target == "" {
+		target = next.Host
+	}
+	if !p.AllowedTarget(target) {
+		p.cfg.Logf("egress denied redirect %s", target)
+		return fmt.Errorf("redirect target %s is not allowed", target)
+	}
+	p.cfg.Logf("egress allow redirect %s", target)
+	next.Header.Del("Proxy-Connection")
+	next.Header.Del("Proxy-Authorization")
+	return nil
 }
 
 func writeStatus(w io.Writer, code int) {

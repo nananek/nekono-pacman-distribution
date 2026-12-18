@@ -1,6 +1,7 @@
 package egress
 
 import (
+	"net/http"
 	"os"
 	"path/filepath"
 	"testing"
@@ -47,6 +48,32 @@ func TestAllowlistAndSourceHosts(t *testing.T) {
 	}
 	if !m["github.com"] || !m["pypi.org"] || len(m) != 2 {
 		t.Fatalf("allowlist: %v", m)
+	}
+}
+
+func TestRedirectAllowlistChecks(t *testing.T) {
+	dir := t.TempDir()
+	allow := filepath.Join(dir, "allow.txt")
+	if err := os.WriteFile(allow, []byte("github.com\nrelease-assets.githubusercontent.com\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	p, err := New(Config{Addr: "127.0.0.1:0", AllowlistPath: allow})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer p.Close()
+
+	allowed, _ := http.NewRequest("GET", "https://release-assets.githubusercontent.com/asset", nil)
+	if err := p.checkRedirect(allowed, []*http.Request{{}}); err != nil {
+		t.Errorf("allowed redirect rejected: %v", err)
+	}
+	denied, _ := http.NewRequest("GET", "https://evil.example/asset", nil)
+	if err := p.checkRedirect(denied, []*http.Request{{}}); err == nil {
+		t.Error("redirect to a host outside the allowlist must be rejected")
+	}
+	tooMany := make([]*http.Request, maxProxyRedirects)
+	if err := p.checkRedirect(allowed, tooMany); err == nil {
+		t.Error("redirect loop must be rejected")
 	}
 }
 
