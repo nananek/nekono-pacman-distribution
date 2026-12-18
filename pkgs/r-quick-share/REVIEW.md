@@ -121,3 +121,4 @@ upstream の新 release (0.11.6 等) が出たら:
 | 2026-12-15 | 0.11.5-12 | (this PR) | — (pkgrel bump のみ) | `pkgrel` +1 (deps changed): webkit2gtk-4.1 2.54.4-1 → 2.54.5-1 |
 | 2026-12-16 | 0.11.5-13 | (this PR) | — (pkgrel bump のみ) | `pkgrel` +1 (deps changed): libsoup3 3.8.1-1 → 3.8.2-1, pnpm 12.28.0-1 → 12.29.0-1 |
 | 2026-12-17 | 0.11.5-14 | (this PR) | — (pkgrel bump のみ) | `pkgrel` +1 (deps changed): protobuf 36.2-1 → 37.0-1 |
+| 2026-12-18 | 0.11.5-15 | (this PR) | — (pkgrel bump のみ) | `pkgrel` +1 (deps changed): nodejs 26.15.0-1 → 26.15.1-1 |
