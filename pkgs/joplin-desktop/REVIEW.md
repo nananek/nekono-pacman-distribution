@@ -161,3 +161,4 @@ AUR の `joplin` (pkgbase=joplin, pkgver=3.7.24, pkgrel=1, AUR commit
 | 2026-12-06 | 3.7.24-5 | (this PR) | — (pkgrel bump のみ) | `pkgrel` +1 (deps changed): nodejs 26.13.1-2 → 26.14.0-1 |
 | 2026-12-09 | 3.7.24-6 | (this PR) | — (pkgrel bump のみ) | `pkgrel` +1 (deps changed): nodejs 26.14.0-1 → 26.14.0-2 |
 | 2026-12-10 | 3.7.24-7 | (this PR) | — (pkgrel bump のみ) | `pkgrel` +1 (deps changed): nodejs 26.14.0-2 → 26.15.0-1 |
+| 2026-12-18 | 3.7.24-8 | (this PR) | — (pkgrel bump のみ) | `pkgrel` +1 (deps changed): nodejs 26.15.0-1 → 26.15.1-1 |
