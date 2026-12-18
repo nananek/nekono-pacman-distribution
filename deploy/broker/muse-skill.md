@@ -25,7 +25,9 @@ ssh -i "$NEKONO_MUSE_KEY" agent@nekono-pacman-broker.<tailnet>.ts.net \
 ```json
 {"id":"1","tool":"list_tools"}
 {"id":"2","tool":"preflight"}
-{"id":"3","tool":"fs_read","args":{"path":"CLAUDE.md"}}
+{"id":"3","tool":"check_upstream","args":{"dry_run":true}}
+{"id":"4","tool":"check_deps","args":{"dry_run":true}}
+{"id":"5","tool":"fs_read","args":{"path":"CLAUDE.md"}}
 {"id":"4","tool":"fs_write","args":{"path":"pkgs/foo/PKGBUILD","content":"...","reason":"bump pkgver"}}
 {"id":"5","tool":"gh_pr","args":{"method":"list"}}
 {"id":"6","tool":"step_bump_pr","args":{"pkg":"foo","version":"1.2.3","title":"foo: bump to 1.2.3","message":"...","body":"..."}}
@@ -38,10 +40,15 @@ ssh -i "$NEKONO_MUSE_KEY" agent@nekono-pacman-broker.<tailnet>.ts.net \
 - 応答: `{"id":"...","ok":true,"summary":"...","data":{...}}` または
   `{"ok":false,"error":"..."}`。
 - `ping` は broker が直接返す。`list_tools` は builder VM の登録 tool 一覧
-  (名前と説明) を返す。
-- tool の意味・引数は既存 `internal/tool` と `.claude/skills/daily-ops/` に
-  従う。daily-ops の流れは `bin/check-upstream` / `bin/check-deps` 相当の
-  検知→ PR/Issue 消化 → build → publish の順。
+  (名前・説明・`params` の JSON Schema) を返す。
+- Phase 0.5 の検知〜生成は `check_upstream` / `check_deps` を呼ぶ
+  (`bin/check-upstream` / `bin/check-deps` の typed wrapper)。まず `dry_run:true` で
+  確認し、問題なければ `dry_run:false` (または省略) で Issue / PR を生成する。
+- tool の意味・引数は list_tools の `params` と `.claude/skills/daily-ops/` に
+  従う。daily-ops の流れは検知→ PR/Issue 消化 → build → publish の順。
+- `escalate` は `kind` (`"content"` または `"harness"`) と `subject` が必須。
+  harness の例:
+  {"id":"n","tool":"escalate","args":{"kind":"harness","phase":"daily-ops","subject":"...","detail":"..."}}
 - 供給網上の懸念・新規 pkg 追加/撤廃・breaking change は自分で判断せず
   `escalate` で Issue を作る。公開 upstream の取得・tarball 解析は Muse 側の
   VM で行ってよい。egress allowlist には nvchecker が使うホストも入っている。

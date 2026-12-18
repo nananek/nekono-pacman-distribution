@@ -5,6 +5,8 @@ package tool
 func All(env *Env) []*Func {
 	return []*Func{
 		PreflightTool(env),
+		CheckUpstreamTool(env),
+		CheckDepsTool(env),
 		RepoStateTool(env),
 		RepoDiffTool(env),
 		RepoLogTool(env),
