@@ -343,6 +343,14 @@ func cloudConfig(cfg Config) string {
 	b.WriteString("      export HTTPS_PROXY=" + proxy + "\n")
 	b.WriteString("      export no_proxy=localhost,127.0.0.1,10.0.2.2\n")
 	b.WriteString("      export NO_PROXY=localhost,127.0.0.1,10.0.2.2\n")
+	b.WriteString("      export ELECTRON_GET_USE_PROXY=1\n")
+	b.WriteString("      export GLOBAL_AGENT_HTTP_PROXY=" + proxy + "\n")
+	b.WriteString("      export GLOBAL_AGENT_HTTPS_PROXY=" + proxy + "\n")
+	b.WriteString("      export GLOBAL_AGENT_NO_PROXY=localhost,127.0.0.1,10.0.2.2\n")
+	b.WriteString("      export YARN_HTTP_PROXY=" + proxy + "\n")
+	b.WriteString("      export YARN_HTTPS_PROXY=" + proxy + "\n")
+	b.WriteString("      export npm_config_proxy=" + proxy + "\n")
+	b.WriteString("      export npm_config_https_proxy=" + proxy + "\n")
 	// The Arch cloud image starts with no pacman sync databases, and its
 	// /etc/pacman.conf includes the local [nekono] repo. Without a sync,
 	// `makepkg -s` fails with "database file for '...' does not exist".
@@ -402,6 +410,17 @@ func cloudConfig(cfg Config) string {
 		"--setenv=HTTPS_PROXY="+proxy,
 		"--setenv=no_proxy=localhost,127.0.0.1,10.0.2.2",
 		"--setenv=NO_PROXY=localhost,127.0.0.1,10.0.2.2",
+		// Node clients used by package builds (electron postinstall via
+		// @electron/get/got, yarn, npm/npx) need explicit proxy awareness;
+		// nftables drops direct connections, so without these they time out.
+		"--setenv=ELECTRON_GET_USE_PROXY=1",
+		"--setenv=GLOBAL_AGENT_HTTP_PROXY="+proxy,
+		"--setenv=GLOBAL_AGENT_HTTPS_PROXY="+proxy,
+		"--setenv=GLOBAL_AGENT_NO_PROXY=localhost,127.0.0.1,10.0.2.2",
+		"--setenv=YARN_HTTP_PROXY="+proxy,
+		"--setenv=YARN_HTTPS_PROXY="+proxy,
+		"--setenv=npm_config_proxy="+proxy,
+		"--setenv=npm_config_https_proxy="+proxy,
 		"/usr/local/bin/nekono-pacman-builder",
 		"-repo", "/work",
 		"-config", "/work/agent/agent.json") + "]\n")
