@@ -95,6 +95,8 @@ func TestCloudConfigMountsAndStartsAgent(t *testing.T) {
 		"http://10.0.2.2:18080", "egress.nft", "nft -f", "\"0755\"", "\"0644\"",
 		"nekono-pacman-sync", "pacman -Syu --noconfirm --disable-sandbox",
 		"\"/usr/local/bin/nekono-pacman-sync\"",
+		"ELECTRON_GET_USE_PROXY=1", "GLOBAL_AGENT_HTTPS_PROXY=http://10.0.2.2:18080",
+		"YARN_HTTPS_PROXY=http://10.0.2.2:18080", "npm_config_https_proxy=http://10.0.2.2:18080",
 		"\"--unit=nekono-pacman-builder\"", "\"--uid=agent\"", "no_proxy=localhost,127.0.0.1,10.0.2.2",
 	} {
 		if !strings.Contains(ud, want) {
