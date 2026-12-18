@@ -43,7 +43,7 @@ func StepBotPRTool(env *Env) *Func {
 func StepMergeTool(env *Env) *Func {
 	return &Func{
 		Name:    "step_merge",
-		Desc:    "Run `bin/step-merge <N>`: merge a PR whose head is deps/<pkg>-pkgrel-<N> or pkg/<pkg>-<ver>, then return to master. Judgement review must have happened already.",
+		Desc:    "Run `bin/step-merge <N>`: merge a PR whose head is deps/<pkg>-pkgrel-<N>, pkg/<pkg>-<ver>, or retire/<pkg> (retire requires explicit user approval), then return to master. Judgement review must have happened already.",
 		Params:  obj(`"number":{"type":"integer"}`, "number"),
 		Mutates: true,
 		Run: func(ctx context.Context, raw json.RawMessage) (Result, error) {
@@ -108,6 +108,65 @@ func StepBumpPRTool(env *Env) *Func {
 			env.J.Emit("step", map[string]any{"step": "bump_pr", "pkg": a.Pkg, "version": a.Version, "rc": res.RC})
 			return Result{
 				Summary: fmt.Sprintf("step-upstream-pr %s %s: rc=%d", a.Pkg, a.Version, res.RC),
+				Data:    map[string]any{"rc": res.RC, "output": truncate(out, 4000)},
+			}, nil
+		},
+	}
+}
+
+// StepRetirePRTool creates the signed retire/<pkg> branch + PR.
+func StepRetirePRTool(env *Env) *Func {
+	return &Func{
+		Name: "step_retire_pr",
+		Desc: "Run `bin/step-retire-pr <pkg>`: create retire/<pkg> from origin/master, remove pkgs/<pkg>/ and its mechanical references (README.md, nvchecker.toml, .gitignore, CLAUDE.md), park unrelated changes, commit with a Nekono GPG signature, push, open the PR and return to master. Refuses packages still depended on by another [nekono] package. Requires explicit user approval before merge; does not merge (use step_merge after approval).",
+		Params: obj(`"pkg":{"type":"string"},"reason":{"type":"string","description":"short retirement reason (default commit/PR title)"},"title":{"type":"string"},"message":{"type":"string","description":"commit message (attribution line included)"},"body":{"type":"string","description":"PR body; put 'Closes #N' per issue, one keyword each"},"closes":{"type":"array","items":{"type":"integer"},"description":"issue numbers to close (only used when body is empty)"}`,
+			"pkg"),
+		Mutates: true,
+		Run: func(ctx context.Context, raw json.RawMessage) (Result, error) {
+			var a struct {
+				Pkg     string `json:"pkg"`
+				Reason  string `json:"reason"`
+				Title   string `json:"title"`
+				Message string `json:"message"`
+				Body    string `json:"body"`
+				Closes  []int  `json:"closes"`
+			}
+			if err := json.Unmarshal(raw, &a); err != nil {
+				return Result{}, err
+			}
+			if !validPkgName(a.Pkg) {
+				return Result{}, fmt.Errorf("invalid package name: %q", a.Pkg)
+			}
+			args := []string{a.Pkg}
+			if a.Reason != "" {
+				args = append(args, "--reason", a.Reason)
+			}
+			if a.Title != "" {
+				args = append(args, "--title", a.Title)
+			}
+			if a.Message != "" {
+				msgFile := filepath.Join(env.Scratch, "retire-msg.txt")
+				if err := os.WriteFile(msgFile, []byte(a.Message), 0o644); err != nil {
+					return Result{}, err
+				}
+				args = append(args, "--message-file", msgFile)
+			}
+			if a.Body != "" {
+				bodyFile := filepath.Join(env.Scratch, "retire-body.txt")
+				if err := os.WriteFile(bodyFile, []byte(a.Body), 0o644); err != nil {
+					return Result{}, err
+				}
+				args = append(args, "--body-file", bodyFile)
+			} else {
+				for _, n := range a.Closes {
+					args = append(args, "--closes", strconv.Itoa(n))
+				}
+			}
+			res := run(ctx, env.RepoRoot, buildTimeout(env), "bin/step-retire-pr", args...)
+			out := res.Stdout + res.Stderr
+			env.J.Emit("step", map[string]any{"step": "retire_pr", "pkg": a.Pkg, "rc": res.RC})
+			return Result{
+				Summary: fmt.Sprintf("step-retire-pr %s: rc=%d", a.Pkg, res.RC),
 				Data:    map[string]any{"rc": res.RC, "output": truncate(out, 4000)},
 			}, nil
 		},

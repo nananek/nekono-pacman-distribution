@@ -384,8 +384,9 @@ def main() -> int:
             result["status"] = create_pr(entry)
         except (subprocess.CalledProcessError, RuntimeError) as e:
             print(f"[{entry['pkg']}] FAILED: {e}", file=sys.stderr)
-            run("git", "checkout", "--", ".", check=False)
+            run("git", "reset", "--hard", "master", check=False)
             run("git", "checkout", "master", check=False)
+            run("git", "branch", "-D", branch, check=False)
             failed += 1
             result["status"] = "failed"
             result["error"] = str(e)

@@ -343,6 +343,35 @@ func cloudConfig(cfg Config) string {
 	b.WriteString("      export HTTPS_PROXY=" + proxy + "\n")
 	b.WriteString("      export no_proxy=localhost,127.0.0.1,10.0.2.2\n")
 	b.WriteString("      export NO_PROXY=localhost,127.0.0.1,10.0.2.2\n")
+	// The Arch cloud image starts with no pacman sync databases, and its
+	// /etc/pacman.conf includes the local [nekono] repo. Without a sync,
+	// `makepkg -s` fails with "database file for '...' does not exist".
+	// The VM is ephemeral, so sync + upgrade at boot is safe.
+	b.WriteString("  - path: /usr/local/bin/nekono-pacman-sync\n")
+	b.WriteString("    permissions: '0755'\n")
+	b.WriteString("    content: |\n")
+	for _, line := range []string{
+		"#!/bin/sh",
+		"set -u",
+		"export http_proxy=" + proxy,
+		"export https_proxy=" + proxy,
+		"export HTTP_PROXY=\"$http_proxy\"",
+		"export HTTPS_PROXY=\"$https_proxy\"",
+		"export no_proxy=localhost,127.0.0.1,10.0.2.2",
+		"export NO_PROXY=\"$no_proxy\"",
+		"for i in 1 2 3; do",
+		"  if pacman -Syu --noconfirm --disable-sandbox; then",
+		"    echo \"nekono: pacman -Syu ok\" >&2",
+		"    exit 0",
+		"  fi",
+		"  echo \"nekono: pacman -Syu failed (attempt $i); retrying\" >&2",
+		"  sleep 3",
+		"done",
+		"echo \"nekono: WARN pacman -Syu failed; continuing with missing/stale db\" >&2",
+		"exit 0",
+	} {
+		b.WriteString("      " + line + "\n")
+	}
 	b.WriteString("runcmd:\n")
 	b.WriteString("  - [mkdir, -p, /run/nekono-seed]\n")
 	b.WriteString("  - [mount, -o, ro, /dev/disk/by-label/cidata, /run/nekono-seed]\n")
@@ -360,6 +389,7 @@ func cloudConfig(cfg Config) string {
 	b.WriteString("  - [sh, -c, \"runuser -u agent -- git config --global --add safe.directory /work || true\"]\n")
 	b.WriteString("  - [sh, -c, \"modprobe vmw_vsock_virtio_transport vsock 2>/dev/null || true\"]\n")
 	b.WriteString("  - [sh, -c, \"if command -v nft >/dev/null 2>&1; then nft -f /etc/nekono-pacman/egress.nft; else echo 'nekono: nftables is missing; egress allowlist not enforced' >&2; fi\"]\n")
+	b.WriteString("  - [sh, -c, \"/usr/local/bin/nekono-pacman-sync\"]\n")
 	b.WriteString("  - [" + quotedList("systemd-run",
 		"--unit=nekono-pacman-builder",
 		"--uid=agent",

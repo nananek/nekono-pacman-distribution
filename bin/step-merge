@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # step-merge: merge an approved PR through one guarded entrypoint.
 #
-# Accepts only the two pre-approved autonomous paths:
-#   - head branch deps/<pkg>-pkgrel-<N>   (bot pkgrel bump)
-#   - head branch pkg/<pkg>-<pkgver>      (upstream-issue bump)
+# Accepts only the reviewed PR paths:
+#   - head branch deps/<pkg>-pkgrel-<N>   (bot pkgrel bump; pre-approved)
+#   - head branch pkg/<pkg>-<pkgver>      (upstream-issue bump; pre-approved)
+#   - head branch retire/<pkg>            (retire; explicit user approval only)
 # Anything else is refused. Judgment review must already have happened; this
 # script only performs the merge and returns the checkout to master.
 #
@@ -31,7 +32,13 @@ IFS=$'\t' read -r state base head author <<<"$(gh pr view "$pr" --json state,bas
 case "$head" in
     deps/*-pkgrel-*) : ;;
     pkg/*-*)         : ;;
-    *) note "BLOCK: head branch '$head' is not an approved path (deps/*-pkgrel-* or pkg/<pkg>-<ver>)"; exit 1 ;;
+    retire/*)
+        [[ "$head" =~ ^retire/[A-Za-z0-9@._+-]+$ ]] || {
+            note "BLOCK: retire branch '$head' must be retire/<pkg>"
+            exit 1
+        }
+        ;;
+    *) note "BLOCK: head branch '$head' is not an approved path (deps/*-pkgrel-*, pkg/<pkg>-<ver>, or retire/<pkg>)"; exit 1 ;;
 esac
 
 case "$head" in

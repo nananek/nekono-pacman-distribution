@@ -45,6 +45,9 @@ Muse / ChatGPT の Tailscale connector から SSH で入り、repo の daily-ops
   pacman でこれらと rga 署名経路を入れた Arch image）を volume の
   `Arch-Linux-x86_64-cloudimg.qcow2` に置くか、`NEKONO_BUILDER_IMAGE` で
   指定する。VM 起動ごとに overlay を作るのでベース image 自体は書き換えない。
+  起動時 (cloud-init) に egress proxy 経由で `pacman -Syu --noconfirm` を実行し、
+  pacman db を同期・更新する (builder image の `/etc/pacman.conf` には `[nekono]`
+  repo も含まれるが db が空のままだと `makepkg -s` が依存を導入できないため)。
   `nftables` が無いと egress firewall は適用されない。
 - QEMU は broker コンテナ内で動くため、ホストに qemu package は不要。
   渡す device は `/dev/kvm` と `/dev/vhost-vsock` だけ（`doctor` 等のため

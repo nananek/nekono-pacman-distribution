@@ -1,0 +1,275 @@
+#!/usr/bin/env bash
+# step-retire-pr: create a signed retire branch + PR for a package retire.
+#
+# Preconditions (the agent / user prepares these):
+#   - user explicitly requested retiring this pkg (approval flow is outside
+#     this script; it never merges)
+#   - current branch is master (up to date)
+#
+# This script:
+#   - refuses a pkg that is still depended on by another [nekono] package
+#   - parks changes outside pkgs/<pkg> in a stash (unrelated work never enters
+#     the commit)
+#   - creates retire/<pkg> from origin/master
+#   - removes pkgs/<pkg>/ (tracked files + untracked download cache)
+#   - removes the package's mechanical references when present:
+#       README.md table row, nvchecker.toml [<pkg>] section,
+#       .gitignore lines containing pkgs/<pkg>/, CLAUDE.md table row
+#   - commits with a Nekono GPG signature (`-S`)
+#   - pushes (the pre-push gate runs here) and opens the PR
+#
+# It does NOT merge. Merge only after human approval with: bin/step-merge <PR>
+#
+# Output is English (ASCII) per repo convention.
+#
+# Usage:
+#   bin/step-retire-pr <pkg> [--reason REASON] [--title TITLE] \
+#       [--message-file FILE] [--body-file FILE] [--closes N]...
+
+set -euo pipefail
+
+usage() { sed -n 's/^# Usage:/Usage:/p' "$0"; }
+
+pkg="${1:-}"
+if [ -z "$pkg" ]; then usage >&2; exit 2; fi
+shift
+
+reason=""; title=""; msgfile=""; bodyfile=""; closes=()
+while [ "$#" -gt 0 ]; do
+    case "$1" in
+        --reason)       reason="${2:-}"; shift 2 ;;
+        --title)        title="${2:-}"; shift 2 ;;
+        --message-file) msgfile="${2:-}"; shift 2 ;;
+        --body-file)    bodyfile="${2:-}"; shift 2 ;;
+        --closes)       closes+=("${2:-}"); shift 2 ;;
+        *) echo "unknown argument: $1" >&2; exit 2 ;;
+    esac
+done
+
+note() { printf '[step-retire-pr] %s\n' "$1"; }
+
+[[ "$pkg" =~ ^[A-Za-z0-9@._+-]+$ ]] || { note "BLOCK: invalid pkg name '$pkg'"; exit 1; }
+[ -d "pkgs/$pkg" ] || { note "BLOCK: pkgs/$pkg not found"; exit 1; }
+[ -n "$(git ls-files -- "pkgs/$pkg")" ] || { note "BLOCK: pkgs/$pkg has no tracked files"; exit 1; }
+
+# Refuse to retire a package other packages depend on: their PKGBUILDs would
+# have to be fixed/retired together in a reviewed change.
+rdeps=()
+for f in pkgs/*/.SRCINFO; do
+    [ -f "$f" ] || continue
+    [ "$f" = "pkgs/$pkg/.SRCINFO" ] && continue
+    if awk -v pkg="$pkg" '
+        /^[[:space:]]*(depends|makedepends|optdepends|checkdepends)[[:space:]]*=/ {
+            line = $0
+            sub(/^[^=]*=[[:space:]]*/, "", line)
+            sub(/:.*/, "", line)
+            sub(/[<>=].*/, "", line)
+            gsub(/^[[:space:]]+|[[:space:]]+$/, "", line)
+            if (line == pkg) found = 1
+        }
+        END { exit found ? 0 : 1 }
+    ' "$f"; then
+        rdeps+=("$f")
+    fi
+done
+if [ "${#rdeps[@]}" -gt 0 ]; then
+    note "BLOCK: other [nekono] package(s) depend on $pkg:"
+    printf '    %s\n' "${rdeps[@]}"
+    note "remove the dependency or retire those packages together (user decision)"
+    exit 1
+fi
+
+# Unrelated changes (another package's half-finished work, etc.) are parked in
+# a stash instead of blocking the retire: they never enter the commit.
+unrelated=()
+mapfile -t unrelated < <(
+    { git diff --name-only
+      git diff --cached --name-only
+      git ls-files --others --exclude-standard
+    } | sort -u | grep -v "^pkgs/$pkg/" || true
+)
+if [ "${#unrelated[@]}" -gt 0 ]; then
+    note "parking changes outside pkgs/$pkg (they stay out of this PR):"
+    printf '    %s\n' "${unrelated[@]}"
+    git stash push -u -m "step-retire-pr $pkg: parked unrelated changes" \
+        -- "${unrelated[@]}"
+    note "parked as: $(git stash list | head -1)"
+fi
+
+cur="$(git rev-parse --abbrev-ref HEAD)"
+if [ "$cur" != "master" ]; then
+    note "returning to master from '$cur'"
+    if ! out="$(git checkout master 2>&1)"; then
+        note "BLOCK: cannot return to master from '$cur':"
+        printf '%s\n' "$out" | sed 's/^/    /'
+        exit 1
+    fi
+fi
+
+git fetch origin --quiet
+if [ "$(git rev-parse HEAD)" != "$(git rev-parse origin/master)" ]; then
+    note "BLOCK: HEAD != origin/master (local master is behind or ahead); run: git pull --ff-only"
+    exit 1
+fi
+
+branch="retire/$pkg"
+if git show-ref --verify --quiet "refs/heads/$branch"; then
+    note "BLOCK: local branch '$branch' already exists"
+    exit 1
+fi
+if git ls-remote --exit-code --heads origin "$branch" >/dev/null 2>&1; then
+    note "BLOCK: origin already has '$branch' (an open PR?). Review it with gh_pr diff and close/merge it first."
+    exit 1
+fi
+
+created=0
+pushed=0
+cleanup=()
+on_exit() {
+    rc=$?
+    if [ "${#cleanup[@]}" -gt 0 ]; then rm -f "${cleanup[@]}"; fi
+    if [ "$rc" -ne 0 ] && [ "$created" -eq 1 ]; then
+        note "cleanup: rolling back failed branch '$branch'"
+        git checkout -f master >/dev/null 2>&1 || true
+        git reset --hard master >/dev/null 2>&1 || true
+        git branch -D "$branch" >/dev/null 2>&1 || true
+        if [ "$pushed" -eq 1 ]; then
+            note "NOTE: remote branch '$branch' may remain; delete/close its PR before retry"
+        fi
+    fi
+    return "$rc"
+}
+trap on_exit EXIT
+
+git checkout -b "$branch"
+created=1
+
+git rm -r -f --quiet -- "pkgs/$pkg"
+rm -rf -- "pkgs/$pkg"
+
+# Mechanical reference cleanup (README table row, nvchecker section,
+# .gitignore per-pkg patterns, CLAUDE.md table row).
+python3 - "$pkg" <<'PY'
+import re
+import sys
+from pathlib import Path
+
+pkg = sys.argv[1]
+
+def remove_table_rows(path: str) -> None:
+    p = Path(path)
+    if not p.exists():
+        print(f"[step-retire-pr] {path}: missing")
+        return
+    pat = re.compile(r"^\s*\|\s*`?" + re.escape(pkg) + r"`?\s*\|")
+    lines = p.read_text().splitlines()
+    kept = [line for line in lines if not pat.match(line)]
+    removed = len(lines) - len(kept)
+    if removed:
+        p.write_text("\n".join(kept) + "\n")
+    print(f"[step-retire-pr] {path}: removed {removed} row(s)")
+
+remove_table_rows("README.md")
+remove_table_rows("CLAUDE.md")
+
+p = Path("nvchecker.toml")
+if not p.exists():
+    print("[step-retire-pr] nvchecker.toml: missing")
+else:
+    lines = p.read_text().splitlines()
+    header = re.compile(r"^\s*\[" + re.escape(pkg) + r"\]\s*(?:#.*)?$")
+    idx = next((i for i, line in enumerate(lines) if header.match(line)), None)
+    if idx is None:
+        print("[step-retire-pr] nvchecker.toml: no section")
+    else:
+        start = idx
+        while start > 0 and lines[start - 1].lstrip().startswith("#"):
+            start -= 1
+        end = len(lines)
+        for j in range(idx + 1, len(lines)):
+            if re.match(r"^\s*\[", lines[j]):
+                end = j
+                break
+        before = lines[:start]
+        after = lines[end:]
+        while before and before[-1].strip() == "":
+            before.pop()
+        while after and after[0].strip() == "":
+            after.pop(0)
+        new = before + ([""] if before and after else []) + after
+        p.write_text("\n".join(new) + ("\n" if new else ""))
+        print(f"[step-retire-pr] nvchecker.toml: removed [{pkg}] section")
+
+p = Path(".gitignore")
+if p.exists():
+    lines = p.read_text().splitlines()
+    needle = f"pkgs/{pkg}/"
+    kept = [line for line in lines if needle not in line]
+    removed = len(lines) - len(kept)
+    if removed:
+        p.write_text("\n".join(kept) + "\n")
+    print(f"[step-retire-pr] .gitignore: removed {removed} line(s)")
+else:
+    print("[step-retire-pr] .gitignore: missing")
+PY
+
+git add -u -- README.md nvchecker.toml .gitignore CLAUDE.md
+
+if git diff --cached --quiet; then
+    note "BLOCK: nothing staged for retirement"
+    exit 1
+fi
+
+if [ -z "$msgfile" ]; then
+    msgfile="$(mktemp)"; cleanup+=("$msgfile")
+    if [ -n "$reason" ]; then
+        printf '%s: retire (%s)\n' "$pkg" "$reason" > "$msgfile"
+    else
+        printf '%s: retire\n' "$pkg" > "$msgfile"
+    fi
+fi
+
+git commit -S -F "$msgfile"
+sig="$(git log -1 --format='%G?')"
+[ "$sig" != "N" ] || { note "FATAL: commit is unsigned (gpg status N)"; exit 1; }
+note "signature status: $sig"
+
+git push -u origin HEAD
+pushed=1
+
+if [ -z "$bodyfile" ]; then
+    bodyfile="$(mktemp)"; cleanup+=("$bodyfile")
+    {
+        printf '## Summary\n\n'
+        printf 'Retire `%s` from the [nekono] repository.\n\n' "$pkg"
+        printf -- '- remove `pkgs/%s/`\n' "$pkg"
+        printf -- '- remove README.md package row, nvchecker.toml section, .gitignore per-package patterns, and CLAUDE.md entry when present\n'
+        if [ -n "$reason" ]; then
+            printf '\nReason: %s\n' "$reason"
+        fi
+        if [ "${#closes[@]}" -gt 0 ]; then
+            printf '\n'
+            for c in "${closes[@]}"; do printf 'Closes #%s\n' "$c"; done
+        fi
+        printf '\n## Test plan\n'
+        printf -- '- [ ] judgment review of the removal (reverse-dep check passed in step-retire-pr)\n'
+        printf -- '- [ ] bin/build-all --pending (after merge)\n'
+        printf -- '- [ ] bin/publish (after merge)\n'
+    } > "$bodyfile"
+fi
+
+if [ -n "$title" ]; then
+    pr_title="$title"
+elif [ -n "$reason" ]; then
+    pr_title="$pkg: retire ($reason)"
+else
+    pr_title="$pkg: retire"
+fi
+
+gh pr create --base master --title "$pr_title" --body-file "$bodyfile" --head "$branch"
+
+note "opened PR for $branch"
+
+git checkout master
+note "back on master (branch $branch stays pushed; merge with bin/step-merge after approval)"
+note "after user approval: bin/step-merge <PR>"

@@ -38,5 +38,6 @@ func All(env *Env) []*Func {
 		StepBotPRTool(env),
 		StepMergeTool(env),
 		StepBumpPRTool(env),
+		StepRetirePRTool(env),
 	}
 }

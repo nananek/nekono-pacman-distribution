@@ -44,6 +44,13 @@ ssh -i "$NEKONO_MUSE_KEY" agent@nekono-pacman-broker.<tailnet>.ts.net \
 - Phase 0.5 の検知〜生成は `check_upstream` / `check_deps` を呼ぶ
   (`bin/check-upstream` / `bin/check-deps` の typed wrapper)。まず `dry_run:true` で
   確認し、問題なければ `dry_run:false` (または省略) で Issue / PR を生成する。
+- builder VM は起動時に `pacman -Syu` で db 同期・更新する (egress proxy 経由。
+  secret は VM に置かない)。これで `makepkg -s` の build dep 導入ができる。
+- パッケージ撤廃 (user の明示依頼時のみ): `step_retire_pr` で `retire/<pkg>` の
+  署名 commit → push → PR 作成まで行う。**merge は user 承認後に** `step_merge`。
+  ```json
+  {"id":"11","tool":"step_retire_pr","args":{"pkg":"foo","reason":"no longer needed","title":"foo: retire (no longer needed)","message":"foo: retire (no longer needed)\n\n...","body":"## Summary\n..."}}
+  ```
 - tool の意味・引数は list_tools の `params` と `.claude/skills/daily-ops/` に
   従う。daily-ops の流れは検知→ PR/Issue 消化 → build → publish の順。
 - `escalate` は `kind` (`"content"` または `"harness"`) と `subject` が必須。

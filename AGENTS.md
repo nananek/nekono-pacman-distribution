@@ -41,7 +41,8 @@ review + Nekono GPG 署名して Tailscale 配信する。
    - `bin/check-deps` — Phase 0.5: `.deps.lock` 差分 → pkgrel bump の署名済み完成 PR（冪等、`--dry-run` 可）
    - `bin/step-bot-pr <PR>` — 3点修正を stage → `-S` amend → `--force-with-lease` push
    - `bin/step-upstream-pr <pkg> <ver>` — 署名 branch/commit 作成 → push → PR 作成
-   - `bin/step-merge <PR>` — 承認済み PR を merge（`deps/*-pkgrel-*` / `pkg/*` のみ）
+   - `bin/step-retire-pr <pkg>` — 撤廃 (user 明示依頼時のみ): 削除 + 管理外参照整理 → 署名 branch/commit → push → PR 作成 (merge は user 承認後)
+   - `bin/step-merge <PR>` — 承認済み PR を merge（`deps/*-pkgrel-*` / `pkg/*` / `retire/*`）
    - build / publish は既存の `bin/build-all` / `bin/publish`
 3. **step 層** — `.opencode/agents/*.md`。agent は「その phase の操作だけ」allow する。
 4. **server 層** — `.githooks/pre-push` + **GitHub branch protection**。pre-push hook は

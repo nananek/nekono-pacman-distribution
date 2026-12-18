@@ -93,6 +93,8 @@ func TestCloudConfigMountsAndStartsAgent(t *testing.T) {
 		"repo /work", "secrets /home/agent/.config",
 		"nekono-pacman-builder", "\"-repo\", \"/work\"", "egress-allowlist.txt",
 		"http://10.0.2.2:18080", "egress.nft", "nft -f", "\"0755\"", "\"0644\"",
+		"nekono-pacman-sync", "pacman -Syu --noconfirm --disable-sandbox",
+		"\"/usr/local/bin/nekono-pacman-sync\"",
 		"\"--unit=nekono-pacman-builder\"", "\"--uid=agent\"", "no_proxy=localhost,127.0.0.1,10.0.2.2",
 	} {
 		if !strings.Contains(ud, want) {
