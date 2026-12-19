@@ -18,7 +18,7 @@ import (
 func DistPublishTool(env *Env) *Func {
 	return &Func{
 		Name:    "dist_publish",
-		Desc:    "Run `bin/publish` (two passes: sync packages, then force-refresh db metadata + signatures). Returns copied/deleted counts and the real exit code.",
+		Desc:    "Run `bin/publish` (two passes: sync packages, then force-refresh db metadata + signatures). Returns {ok, pass, copied_new, deleted, deleted_files, error, rc}: copied_new and deleted are counts, deleted_files lists the deleted file names (feed them to dist_verify's retired).",
 		Params:  obj(``),
 		Mutates: true,
 		Run: func(ctx context.Context, _ json.RawMessage) (Result, error) {
@@ -43,12 +43,12 @@ func DistPublishTool(env *Env) *Func {
 // DistVerifyTool compares what a pacman client would download with what was
 // built, over the same anonymous path clients use.
 //
-// The server URL is never returned to the model or journaled: only MATCH /
-// MISMATCH per file (the old runbook made the same rule for `$srv`).
+// The server URL is never returned to the model or journaled: only the
+// per-file result (the old runbook made the same rule for `$srv`).
 func DistVerifyTool(env *Env) *Func {
 	return &Func{
 		Name:   "dist_verify",
-		Desc:   "Compare published files against the local repo over the anonymous client path: sha256 per file, plus 404 checks for retired packages. Reports MATCH/MISMATCH only.",
+		Desc:   "Compare published files against the local repo over the anonymous client path: sha256 per file in files, plus 404 checks for retired. At least one of files/retired must be non-empty. Returns {ok, checks}; per-file result is MATCH/MISMATCH/LOCAL_MISSING for files and GONE/STILL_PUBLISHED for retired.",
 		Params: obj(`"files":{"type":"array","items":{"type":"string"},"description":"file names in repo/x86_64 (db, sig, packages)"},"retired":{"type":"array","items":{"type":"string"},"description":"retired package file names that must return 404"}`),
 		Run: func(ctx context.Context, raw json.RawMessage) (Result, error) {
 			var a struct {
@@ -57,6 +57,12 @@ func DistVerifyTool(env *Env) *Func {
 			}
 			if err := json.Unmarshal(raw, &a); err != nil {
 				return Result{}, err
+			}
+			if len(a.Files) == 0 && len(a.Retired) == 0 {
+				// Either list alone is a meaningful check (hash what was
+				// published, or confirm pruned files are gone); both empty
+				// would vacuously report ok.
+				return Result{}, fmt.Errorf("dist_verify: files and retired must not both be empty")
 			}
 			srv, err := distServer(env)
 			if err != nil {

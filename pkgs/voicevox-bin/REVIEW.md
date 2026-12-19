@@ -46,7 +46,7 @@ AUR の `voicevox-bin` PKGBUILD (pkgver=0.25.2, pkgrel=1) を fork。 意図的
     `linux-cpu-x64-appimage.7z.txt` も本文を読めていない
   - 代替として **GitHub API の asset digest (sha256) を pin** し、
     `makepkg --verifysource` の実 download 照合で裏付けた。 sha256sums は
-    CLAUDE.md の review 観点 (「`sha256sums` (or `sha512sums`) で tarball が
+    AGENTS.md の review 観点 (「`sha256sums` (or `sha512sums`) で tarball が
     pin されているか」) に沿う形式
   - b2sum を実測できる host で次回 bump する場合は b2sums に戻してよい
     (= 戻す際は値の再計算が必須)

@@ -58,7 +58,7 @@ type BuildPlan struct {
 func BuildPlanTool(env *Env) *Func {
 	return &Func{
 		Name:   "build_plan",
-		Desc:   "Dry-run `bin/build-all --pending` and return the structured plan: packages to build (with versions), already-built skips, cascade-warn packages, packages to retire.",
+		Desc:   "Dry-run `bin/build-all --pending` and return the structured plan with keys dry_run, pending, skipped, cascade (each a list of {pkg, version}), retire and built (package name lists), error and rc.",
 		Params: obj(``),
 		Run: func(ctx context.Context, _ json.RawMessage) (Result, error) {
 			if err := requireCleanMaster(ctx, env, "build_plan"); err != nil {
@@ -83,7 +83,7 @@ func BuildPlanTool(env *Env) *Func {
 func BuildRunTool(env *Env) *Func {
 	return &Func{
 		Name:    "build_run",
-		Desc:    "Run `bin/build-all --pending` (makepkg + GPG sign + repo-add + prune). Long-running: progress lines are journaled while it runs. Returns the structured result (built/failed/error/rc).",
+		Desc:    "Run `bin/build-all --pending` (makepkg + GPG sign + repo-add + prune). Long-running: progress lines are journaled while it runs. Returns the structured result with keys dry_run, pending, skipped, cascade (each a list of {pkg, version}), retire and built (package name lists), error, rc, and log_tail (end of stderr) when rc != 0.",
 		Params:  obj(`"dry_run":{"type":"boolean","description":"optional: only plan (same as build_plan)"}`),
 		Mutates: true,
 		Run: func(ctx context.Context, raw json.RawMessage) (Result, error) {
@@ -156,8 +156,8 @@ func parsePlan(res CmdResult) (BuildPlan, error) {
 func BuildVerifyTool(env *Env) *Func {
 	return &Func{
 		Name:   "build_verify",
-		Desc:   "Verify built artifacts for the given packages: .pkg.tar.zst + .sig exist and are signed by a good key, the repo db lists the new version, and `build-all --pending --dry-run` reports nothing left. Returns named checks.",
-		Params: obj(`"pkgs":{"type":"array","items":{"type":"object","properties":{"pkg":{"type":"string"},"version":{"type":"string"}},"required":["pkg","version"]},"description":"packages that were just built"}`),
+		Desc:   "Verify built artifacts for the given packages (pkgs must be non-empty): .pkg.tar.zst + .sig exist and are signed by a good key, the repo db lists the new version, and `build-all --pending --dry-run` reports nothing left. Returns {ok, checks} with named checks.",
+		Params: obj(`"pkgs":{"type":"array","items":{"type":"object","properties":{"pkg":{"type":"string"},"version":{"type":"string"}},"required":["pkg","version"]},"description":"packages that were just built (non-empty)"}`, "pkgs"),
 		Run: func(ctx context.Context, raw json.RawMessage) (Result, error) {
 			var a struct {
 				Pkgs []struct {
@@ -167,6 +167,11 @@ func BuildVerifyTool(env *Env) *Func {
 			}
 			if err := json.Unmarshal(raw, &a); err != nil {
 				return Result{}, err
+			}
+			if len(a.Pkgs) == 0 {
+				// An empty list would verify only the db and report ok,
+				// which reads as "the build was checked" when nothing was.
+				return Result{}, fmt.Errorf("build_verify: pkgs must be non-empty")
 			}
 			type check struct {
 				Name   string `json:"name"`

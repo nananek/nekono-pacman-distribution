@@ -32,7 +32,7 @@
 #   bin/build-all --dry-run       # build せず計画 + cascade-warn だけ表示
 #                                 # (--pending と組み合わせ可)
 #   bin/build-all --json          # 1 行の JSON を stdout に出す (人間向けの
-#                                 # log は stderr へ)。nekono-pacman-agent 用。
+#                                 # log は stderr へ)。internal/tool 用。
 #
 # Exit code:
 #   0 = 全部成功 (--pending 時、未 build が 0 件でも 0)

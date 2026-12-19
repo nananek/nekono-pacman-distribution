@@ -427,7 +427,7 @@ func cloudConfig(cfg Config) string {
 		"--setenv=npm_config_https_proxy="+proxy,
 		"/usr/local/bin/nekono-pacman-builder",
 		"-repo", "/work",
-		"-config", "/work/agent/agent.json") + "]\n")
+		"-config", "/work/.agent/builder.json") + "]\n")
 	return b.String()
 }
 

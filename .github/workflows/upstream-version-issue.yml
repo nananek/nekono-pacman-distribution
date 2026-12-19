@@ -4,13 +4,13 @@ name: Upstream version check (Issue)
 # pkgver と差分があれば **決定的な (AI 判定を挟まない) GitHub Issue を 1 件
 # 立てる** (PR ではない、人間が手作業で PKGBUILD 更新する)。
 #
-# 旧実装は Claude code action で事前調査 + verdict (safe-to-bump /
+# 旧実装は AI action で事前調査 + verdict (safe-to-bump /
 # needs-attention / block) を付与していたが、**pre-push review gate
-# (claude-review.yml 廃止と同じ理由: 遅い・Actions 上の AI 判定を repo の
+# (AI review workflow 廃止と同じ理由: 遅い・Actions 上の AI 判定を repo の
 # 信頼境界に置きたくない) に倣い廃止**。`.github/scripts/create_upstream_issue.py`
 # が PKGBUILD の現 source 行だけを引用した human review checklist 付き
 # Issue を機械的に生成する。supply-chain 監査 / sha256 確認 / depends 差分
-# 確認は Issue 本文のチェックリストに従って **人間 (Claude CLI 経由でも可)
+# 確認は Issue 本文のチェックリストに従って **人間 (エージェント経由でも可)
 # が都度実施**する。
 #
 # 冪等性: Issue title `[<pkg>] upstream version: <new_pkgver>` を fingerprint

@@ -9,7 +9,7 @@
 #
 # Usage: bin/preflight [--json]
 #   --json   print one JSON object on stdout (human text goes to stderr).
-#            Consumed by nekono-pacman-agent; see bin/lib/json.sh.
+#            Consumed by internal/tool; see bin/lib/json.sh.
 
 set -uo pipefail
 

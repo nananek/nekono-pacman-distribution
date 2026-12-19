@@ -173,7 +173,7 @@ upstream の新 release (docker 29.10.x 等) が出たら:
   4 値すべて不変、byte 単位で一致確認)。PKGBUILD 改変は `pkgver=29.8.1`
   の 1 行のみ。Arch 公式 `docker` package は本 issue 処理時点でまだ
   `1:29.8.0-1` (= `depends.docker` の追従は `dep-version-pr.yml` 側で
-  別途検知される想定、CLAUDE.md「PR review 時の個別事情」表参照)。
+  別途検知される想定、AGENTS.md「PR review 時の個別事情」表参照)。
   Closes #639。
 
 - **2026-09-06 / 29.8.0** — approve (Issue #596)。Moby v29.8.0

@@ -118,7 +118,7 @@ func StepBumpPRTool(env *Env) *Func {
 func StepRetirePRTool(env *Env) *Func {
 	return &Func{
 		Name: "step_retire_pr",
-		Desc: "Run `bin/step-retire-pr <pkg>`: create retire/<pkg> from origin/master, remove pkgs/<pkg>/ and its mechanical references (README.md, nvchecker.toml, .gitignore, CLAUDE.md), park unrelated changes, commit with a Nekono GPG signature, push, open the PR and return to master. Refuses packages still depended on by another [nekono] package. Requires explicit user approval before merge; does not merge (use step_merge after approval).",
+		Desc: "Run `bin/step-retire-pr <pkg>`: create retire/<pkg> from origin/master, remove pkgs/<pkg>/ and its mechanical references (README.md, nvchecker.toml, .gitignore, AGENTS.md), park unrelated changes, commit with a Nekono GPG signature, push, open the PR and return to master. Refuses packages still depended on by another [nekono] package. Requires explicit user approval before merge; does not merge (use step_merge after approval).",
 		Params: obj(`"pkg":{"type":"string"},"reason":{"type":"string","description":"short retirement reason (default commit/PR title)"},"title":{"type":"string"},"message":{"type":"string","description":"commit message (attribution line included)"},"body":{"type":"string","description":"PR body; put 'Closes #N' per issue, one keyword each"},"closes":{"type":"array","items":{"type":"integer"},"description":"issue numbers to close (only used when body is empty)"}`,
 			"pkg"),
 		Mutates: true,

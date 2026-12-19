@@ -1,4 +1,5 @@
-// Package tool holds the closed tool surface of nekono-pacman-agent.
+// Package tool holds the closed tool surface exposed through the broker
+// and executed inside the builder VM.
 //
 // Design rules (they are the reason this package looks the way it does):
 //
@@ -22,7 +23,6 @@ import (
 
 	"github.com/nananek/nekono-pacman-distribution/internal/cfg"
 	"github.com/nananek/nekono-pacman-distribution/internal/journal"
-	"github.com/nananek/nekono-pacman-distribution/internal/llm"
 )
 
 // Finding is one judgement result reported by a phase.
@@ -92,7 +92,7 @@ type Func struct {
 	Run     func(ctx context.Context, args json.RawMessage) (Result, error)
 }
 
-// Registry is the set of tools available in a phase.
+// Registry is the set of tools available in a builder session.
 type Registry struct {
 	funcs map[string]*Func
 	names []string
@@ -118,31 +118,11 @@ func (r *Registry) Get(name string) (*Func, bool) {
 	return f, ok
 }
 
-// Specs returns the llm tool definitions for the given tool names.
-func (r *Registry) Specs(names []string) []llm.Tool {
-	out := make([]llm.Tool, 0, len(names))
-	for _, n := range names {
-		f, ok := r.funcs[n]
-		if !ok {
-			continue
-		}
-		out = append(out, llm.Tool{
-			Type: "function",
-			Function: llm.FunctionDef{
-				Name:        f.Name,
-				Description: f.Desc,
-				Parameters:  f.Params,
-			},
-		})
-	}
-	return out
-}
-
 // Call invokes a tool by name with raw JSON arguments.
 func (r *Registry) Call(ctx context.Context, name string, args json.RawMessage) (Result, error) {
 	f, ok := r.funcs[name]
 	if !ok {
-		return Result{}, &HarnessGap{Tool: name, Detail: "tool not registered in this phase"}
+		return Result{}, &HarnessGap{Tool: name, Detail: "tool not registered"}
 	}
 	return f.Run(ctx, args)
 }

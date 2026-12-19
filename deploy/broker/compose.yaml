@@ -8,7 +8,7 @@
 #
 # TS_AUTHKEY は短命の ephemeral auth key を使う (container の inspect から
 # 見えるため)。tailscale sidecar のノード名が SSH の接続先になる:
-#   ssh -i muse_key agent@nekono-pacman-broker.<tailnet>.ts.net
+#   ssh -i broker_key agent@nekono-pacman-broker.<tailnet>.ts.net
 services:
   # Tailscale userspace sidecar (shell なし、Tailscale SSH は seccomp で無効)。
   # ghcr.io/nananek/ts-docker-distroless の README に従い、seccomp profile は

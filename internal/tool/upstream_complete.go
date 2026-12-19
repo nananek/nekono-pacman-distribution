@@ -13,10 +13,12 @@ import (
 // The upstream phase is the one place where the model's judgement is followed by
 // an irreversible step (merge) that it can simply skip: it created the PR,
 // called finish(ok) and the Issue stayed open (2026-12-05 #891, 2026-12-06
-// #893). The driver therefore checks the item itself, from gh + the tree, and
-// finishes what the phase left undone. Nothing here decides *whether* a bump is
-// acceptable -- that is the phase's judgement review -- only whether the
-// already-approved work actually landed.
+// #893). The upstream_complete tool therefore re-checks the item itself, from
+// gh + the tree, and finishes what the phase left undone. Nothing here decides
+// *whether* a bump is acceptable -- that is the judgement review, which must
+// have happened before the tool is called -- only whether the already-approved
+// work actually landed. It touches nothing step_merge + gh_issue could not,
+// but confines itself to the one PR (pkg/<pkg>-<ver>) the Issue names.
 
 // upstreamTitleRe matches the mechanical titles bin/check-upstream creates.
 var upstreamTitleRe = regexp.MustCompile(`^\[([^\]]+)\]\s+upstream version:\s*(\S+)\s*$`)
@@ -214,43 +216,10 @@ func readUpstreamFacts(ctx context.Context, env *Env, issue int) (upstreamFacts,
 	return f, nil
 }
 
-// UpstreamPrecheck closes an Issue whose version master already carries, so the
-// model is never asked to re-do work that landed. handled=false means the phase
-// must run.
-func UpstreamPrecheck(ctx context.Context, env *Env, issue int) (bool, UpstreamState) {
-	st := UpstreamState{Issue: issue}
-	f, err := readUpstreamFacts(ctx, env, issue)
-	st.Pkg, st.Version, st.IssueState, st.MasterPkgver = f.Pkg, f.Version, f.IssueState, f.MasterPkgver
-	if err != nil {
-		st.Action = "precheck-error"
-		st.Detail = err.Error()
-		return false, st
-	}
-	p := planUpstreamCompletion(f, vercmp)
-	st.Action, st.PR, st.Detail = p.Action, p.PR, p.Detail
-	switch p.Action {
-	case UpstreamClosed:
-		return true, st
-	case UpstreamSatisfied:
-		comment := fmt.Sprintf("master の `pkgs/%s/PKGBUILD` は既に pkgver=%s です (%s)。この Issue の bump は不要のため閉じます。\n\nこのコメントは nekono-pacman-agent の決定的な完了チェックによるものです。",
-			f.Pkg, f.MasterPkgver, p.Detail)
-		if cerr := closeUpstreamIssue(ctx, env, issue, comment); cerr != nil {
-			st.Action = "close-failed"
-			st.Detail = cerr.Error()
-			return false, st
-		}
-		st.Action = UpstreamClosedByAgent
-		if head := run(ctx, env.RepoRoot, execTimeout(env), "git", "rev-parse", "--short", "master"); head.RC == 0 {
-			st.Commit = strings.TrimSpace(head.Stdout)
-		}
-		return true, st
-	}
-	return false, st
-}
-
-// UpstreamComplete finishes an item the phase reported as ok: merge the approved
-// PR of this exact version, then make sure the Issue is closed. It never creates
-// a PR and never touches a PR that is not pkg/<pkg>-<ver>.
+// UpstreamComplete finishes one upstream item: merge the approved PR of this
+// exact version, then make sure the Issue is closed. It never creates a PR and
+// never touches a PR that is not pkg/<pkg>-<ver>. Re-running it is a no-op once
+// the Issue is closed or master carries the version.
 func UpstreamComplete(ctx context.Context, env *Env, issue int) (UpstreamState, error) {
 	st := UpstreamState{Issue: issue}
 	f, err := readUpstreamFacts(ctx, env, issue)
@@ -280,7 +249,7 @@ func UpstreamComplete(ctx context.Context, env *Env, issue int) (UpstreamState, 
 		}
 		// The PR body is the model's text; do not rely on it carrying "Closes #N".
 		if f.IssueState != "CLOSED" {
-			comment := fmt.Sprintf("PR #%d (`pkg/%s-%s`) を merge しました (master %s, pkgver=%s)。\n\nこのコメントは nekono-pacman-agent の決定的な完了チェックによるものです。",
+			comment := fmt.Sprintf("PR #%d (`pkg/%s-%s`) を merge しました (master %s, pkgver=%s)。\n\nこのコメントは daily-ops の決定的な完了チェックによるものです。",
 				p.PR, f.Pkg, f.Version, st.Commit, st.MasterPkgver)
 			if cerr := closeUpstreamIssue(ctx, env, issue, comment); cerr != nil {
 				st.Detail += fmt.Sprintf("; merge ok but close failed: %v", cerr)
@@ -306,4 +275,41 @@ func closeUpstreamIssue(ctx context.Context, env *Env, issue int, comment string
 		return fmt.Errorf("gh issue close %d: %s", issue, errText(res))
 	}
 	return nil
+}
+
+// UpstreamCompleteTool exposes UpstreamComplete as the upstream_complete tool:
+// the caller passes only the Issue number and every fact (pkg, version, master
+// pkgver, open PR) is re-read from gh + git, so there is no model claim to
+// trust. Judgement review of the bump must have happened already, exactly as
+// for step_merge: with a mergeable pkg/<pkg>-<ver> PR open, this merges it.
+func UpstreamCompleteTool(env *Env) *Func {
+	return &Func{
+		Name:    "upstream_complete",
+		Desc:    "Deterministically finish one '[<pkg>] upstream version: <ver>' Issue: re-read the Issue, master pkgver and open PRs; if a mergeable pkg/<pkg>-<ver> PR is open, merge it via bin/step-merge and close the Issue; if master already carries that version or newer, close the Issue (action closed-by-harness); otherwise (unparsed/conflict/unfinished/closed) report without acting. Judgement review must have happened already. Returns {issue, pkg, version, issue_state, master_pkgver, pr, action, detail, commit} with action one of merged/closed-by-harness/merge-failed/satisfied/closed/conflict/unfinished/unparsed.",
+		Params:  obj(`"issue":{"type":"integer","description":"upstream Issue number"}`, "issue"),
+		Mutates: true,
+		Run: func(ctx context.Context, raw json.RawMessage) (Result, error) {
+			var a struct {
+				Issue int `json:"issue"`
+			}
+			if err := json.Unmarshal(raw, &a); err != nil {
+				return Result{}, err
+			}
+			if a.Issue <= 0 {
+				return Result{}, fmt.Errorf("upstream_complete: issue must be a positive Issue number")
+			}
+			st, err := UpstreamComplete(ctx, env, a.Issue)
+			env.J.Emit("upstream_complete", map[string]any{
+				"issue": st.Issue, "pkg": st.Pkg, "version": st.Version,
+				"action": st.Action, "pr": st.PR, "detail": st.Detail,
+			})
+			if err != nil {
+				return Result{}, err
+			}
+			return Result{
+				Summary: fmt.Sprintf("upstream #%d %s %s: %s", st.Issue, st.Pkg, st.Version, st.Action),
+				Data:    st,
+			}, nil
+		},
+	}
 }

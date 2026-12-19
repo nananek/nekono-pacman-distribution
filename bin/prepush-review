@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # prepush-review: deterministic supply-chain gate, run by .githooks/pre-push
-# before a branch is pushed. Replaces the retired claude-review.yml GitHub
+# before a branch is pushed. Replaces the retired AI-review GitHub
 # Action.
 #
 # 役割分担: 機械的に検出できる supply-chain 問題だけをここで弾く
 # (= push 中止)。 source URL が「本当に upstream official か」 等の判断系
-# review は、 従来どおり PR 処理時に人間 (Claude review) が行う。 この script
+# review は、 従来どおり PR 処理時に人間が判断して行う。 この script
 # は「人間 review に回す前に、 明らかな地雷で push させない」 deterministic
 # な最終 gate。
 #

@@ -5,8 +5,8 @@
 // broker. The broker talks to the guest agent over AF_VSOCK using one JSON
 // request / one JSON response per connection:
 //
-//	{"id":"...","tool":"fs_read","args":{"path":"CLAUDE.md"}}
-//	{"id":"...","ok":true,"summary":"read CLAUDE.md (123 bytes)","data":{...}}
+//	{"id":"...","tool":"fs_read","args":{"path":"AGENTS.md"}}
+//	{"id":"...","ok":true,"summary":"read AGENTS.md (123 bytes)","data":{...}}
 //
 // The protocol is intentionally tiny so that the distroless side needs no
 // external programs. Everything tool-specific lives behind Handler on the

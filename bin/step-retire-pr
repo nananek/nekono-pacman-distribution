@@ -14,7 +14,7 @@
 #   - removes pkgs/<pkg>/ (tracked files + untracked download cache)
 #   - removes the package's mechanical references when present:
 #       README.md table row, nvchecker.toml [<pkg>] section,
-#       .gitignore lines containing pkgs/<pkg>/, CLAUDE.md table row
+#       .gitignore lines containing pkgs/<pkg>/, AGENTS.md table row
 #   - commits with a Nekono GPG signature (`-S`)
 #   - pushes (the pre-push gate runs here) and opens the PR
 #
@@ -148,7 +148,7 @@ git rm -r -f --quiet -- "pkgs/$pkg"
 rm -rf -- "pkgs/$pkg"
 
 # Mechanical reference cleanup (README table row, nvchecker section,
-# .gitignore per-pkg patterns, CLAUDE.md table row).
+# .gitignore per-pkg patterns, AGENTS.md table row).
 python3 - "$pkg" <<'PY'
 import re
 import sys
@@ -170,7 +170,7 @@ def remove_table_rows(path: str) -> None:
     print(f"[step-retire-pr] {path}: removed {removed} row(s)")
 
 remove_table_rows("README.md")
-remove_table_rows("CLAUDE.md")
+remove_table_rows("AGENTS.md")
 
 p = Path("nvchecker.toml")
 if not p.exists():
@@ -213,7 +213,7 @@ else:
     print("[step-retire-pr] .gitignore: missing")
 PY
 
-git add -u -- README.md nvchecker.toml .gitignore CLAUDE.md
+git add -u -- README.md nvchecker.toml .gitignore AGENTS.md
 
 if git diff --cached --quiet; then
     note "BLOCK: nothing staged for retirement"
@@ -243,7 +243,7 @@ if [ -z "$bodyfile" ]; then
         printf '## Summary\n\n'
         printf 'Retire `%s` from the [nekono] repository.\n\n' "$pkg"
         printf -- '- remove `pkgs/%s/`\n' "$pkg"
-        printf -- '- remove README.md package row, nvchecker.toml section, .gitignore per-package patterns, and CLAUDE.md entry when present\n'
+        printf -- '- remove README.md package row, nvchecker.toml section, .gitignore per-package patterns, and AGENTS.md entry when present\n'
         if [ -n "$reason" ]; then
             printf '\nReason: %s\n' "$reason"
         fi

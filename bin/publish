@@ -16,7 +16,7 @@
 # Usage:
 #   bin/publish [--json]
 #     --json   print one JSON object on stdout (human/rclone log goes to
-#              stderr). Consumed by nekono-pacman-agent; see bin/lib/json.sh.
+#              stderr). Consumed by internal/tool; see bin/lib/json.sh.
 #
 # WHY TWO PASSES (important, do not "simplify" back to one sync):
 #   dufs WebDAV cannot store a client-set mtime, so rclone treats ModTime as
