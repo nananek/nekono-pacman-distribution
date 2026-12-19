@@ -1,13 +1,13 @@
 pkgbase = purrmit
 	pkgdesc = SSH gateway that requires a description and user approval for each command
-	pkgver = 0.1.4
+	pkgver = 0.2.0
 	pkgrel = 1
 	url = https://github.com/nananek/purrmit
 	arch = x86_64
 	license = MIT
 	makedepends = go
 	optdepends = openssh: ssh targets use the system ssh client
-	source = purrmit-0.1.4.tar.gz::https://github.com/nananek/purrmit/archive/refs/tags/v0.1.4.tar.gz
-	sha256sums = cb5f1dfd9eba36cae8f02a5f95866cd9655cc99f952e6150046505e1e8888f2d
+	source = purrmit-0.2.0.tar.gz::https://github.com/nananek/purrmit/archive/refs/tags/v0.2.0.tar.gz
+	sha256sums = 4b0f0e970b829cbe56a48886bec707b8440170d6077f3592f93f8d972dc05fa2
 
 pkgname = purrmit
