@@ -76,16 +76,19 @@ PKGBUILD では出力先を `purrmit` に変え、`-buildvcs=false` を追加し
 SSH ターゲットは任意でシステムの `ssh` を使うため `optdepends` に `openssh` を
 置いた。`makedepends=('go')` のみで、`go` は Arch 公式 `extra` で監視対象。
 
-`check()` では `$srcdir/tmp` を `TMPDIR` にして `go test ./...` を実行する。
-`/tmp` が `noexec` の環境では Go のテストバイナリが exec できずに落ちるため
-(実際に system_hardening 適用後の host で `fork/exec ... permission denied` を
-踏んだ)、exec 可能な `$srcdir` 配下を退避先にしている。
+`check()` では `/var/tmp/purrmit-check.XXXXXX` を `TMPDIR` にして
+`go test ./...` を実行する。`/tmp` が `noexec` の環境では Go のテストバイナリが
+exec できずに落ちるため (実際に system_hardening 適用後の host で
+`fork/exec ... permission denied` を踏んだ)、exec 可能な `/var/tmp` を使う。
+`$srcdir` 配下は builder VM の virtio-9p 上で Go linker の mmap が EINVAL に
+なるため使わない。
 
 ## 更新履歴
 
 | 日付 | release | review した PKGBUILD repo SHA | upstream tag commit | findings |
 |---|---|---|---|---|
 | 2026-12-19 | 0.1.0-1 | (this PR) | `7092d104` (tag `v0.1.0`) | 受入 (自家 PKGBUILD 新規作成) |
+| 2026-12-19 | 0.1.0-1 (build fix) | (this PR) | — (PKGBUILD のみ) | `check()` の `TMPDIR` を `$srcdir` から `/var/tmp` の一時 dir に変更。builder VM の virtio-9p 上で Go linker の mmap が EINVAL になったため |
 
 ### 次回 bump 時の確認点
 
