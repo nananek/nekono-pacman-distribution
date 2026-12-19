@@ -2,7 +2,7 @@
 
 ## 状態
 
-**review 済み、approve** (2026-12-19、0.1.3 へ bump。初回 review は同じ日の自家 PKGBUILD 新規作成)
+**review 済み、approve** (2026-12-19、0.1.4 へ bump。初回 review は同じ日の自家 PKGBUILD 新規作成)
 
 AUR に `purrmit` は存在しない (`aur.archlinux.org/rpc/v5/info?arg[]=purrmit` が
 2026-12-19 時点で `resultcount: 0`)。Arch 公式 repo にも無い。nananek 自身の
@@ -28,21 +28,21 @@ install し、設定ファイルや systemd unit は同梱しない。
 - AUR: **なし** (2026-12-19 時点で RPC `info` が 0 件)
 - Upstream: https://github.com/nananek/purrmit
   - 主開発者 nananek (= 自家 upstream)
-  - tag `v0.1.3` (annotated tag object `b07d5ec5062bb339874a82f711fa7ecac1a30cba`、
-    commit `b45616bc644bd1e660523c4d14c3facfa742ff3d`)
+  - tag `v0.1.4` (annotated tag object `4416e78e52c643f9c97c11989898247affd0a17e`、
+    commit `c36f27fb9878e43606452051d7158235064c3902`)
   - tag GPG 署名: **verified** (tag 作成者の YubiKey 署名鍵
-    `483DC691DF9F29327EA106BD030130E2F156CD74`、ローカル `git tag -v v0.1.3` で確認)
+    `483DC691DF9F29327EA106BD030130E2F156CD74`、ローカル `git tag -v v0.1.4` で確認)
   - license: MIT
-- distfile: GitHub Release archive (`archive/refs/tags/v0.1.3.tar.gz`。
-  GitHub Release `v0.1.3` は 2026-12-19T14:14:57Z 公開、draft / prerelease ではない)
+- distfile: GitHub Release archive (`archive/refs/tags/v0.1.4.tar.gz`。
+  GitHub Release `v0.1.4` は 2026-12-19T14:26:13Z 公開、draft / prerelease ではない)
 
 ## 検証結果
 
-- [x] `source` URL = `github.com/nananek/purrmit/archive/refs/tags/v0.1.3.tar.gz`
+- [x] `source` URL = `github.com/nananek/purrmit/archive/refs/tags/v0.1.4.tar.gz`
   - 自家 upstream、typosquat / domain spoof の対象外
 - [x] `sha256sums` 独立検証
   - 実測 (2 回独立に取得して同一値、`makepkg --verifysource` も Passed):
-    `ca0d9bcb51ae1d433ad18989732d0f3ffa1611ddb052e90265fda2a3fec725a0`
+    `cb5f1dfd9eba36cae8f02a5f95866cd9655cc99f952e6150046505e1e8888f2d`
 - [x] `go.mod`: `go 1.27.4`、Arch 公式 `extra` の `go` は `2:1.27.5-1` で
   `.deps.lock` の version より新しく、`GOTOOLCHAIN=auto` の toolchain download は
   走らない。依存は `golang.org/x/crypto`、`golang.org/x/term`、`tailscale.com` と
@@ -55,17 +55,17 @@ install し、設定ファイルや systemd unit は同梱しない。
 - [x] `prepare()` は無し (patch 無し)
 - [x] `*.install` (post_install 等) は追加していない
 - [x] `arch=('x86_64')` に限定 ([nekono] は `repo/x86_64/` のみ配信)
-- [x] `pkgver` は literal (`0.1.3`)。`$` 展開を含まないので upstream 検知と比較可能
+- [x] `pkgver` は literal (`0.1.4`)。`$` 展開を含まないので upstream 検知と比較可能
 - [x] `source` / `sums` は tarball 1 点のみ。同梱の install script や hook は無い
 - [x] secret 混入なし。`.git` / download cache を package に含めない
-- [x] v0.1.2 → v0.1.3 の差分は 1 commit (`b45616b` `tailscale.hostname` 省略時の
-  既定値を起動ごとの `purrmit-<5桁の16進>` に変更、明示時は固定のまま)。`go.mod` /
-  `go.sum` / 依存と `build()` / `check()` / `package()` の手順は不変
+- [x] v0.1.3 → v0.1.4 の差分は 1 commit (`c36f27f` TUI 最上部を 3 行表示にし、
+  local コマンドの既定 cwd を起動時 cwd 継承に変更)。`go.mod` / `go.sum` / 依存と
+  `build()` / `check()` / `package()` の手順は不変
 - [x] `makepkg -sfc --noconfirm` で build + `go test ./...` (全 8 package PASS) +
   packaging が成功
   - 生成物は `/usr/bin/purrmit` (ELF x86-64、statically linked、stripped)、
     `/usr/share/licenses/purrmit/LICENSE`、`/usr/share/doc/purrmit/README.md`
-  - 集約 package の `purrmit-0.1.3-1-x86_64.pkg.tar.zst` を確認
+  - 集約 package の `purrmit-0.1.4-1-x86_64.pkg.tar.zst` を確認
 
 ## 依存方針 (upstream の build 手順との diff)
 
@@ -94,6 +94,7 @@ exec できずに落ちるため (実際に system_hardening 適用後の host �
 | 2026-12-19 | 0.1.0-1 (build fix) | (this PR) | — (PKGBUILD のみ) | `check()` の `TMPDIR` を `$srcdir` から `/var/tmp` の一時 dir に変更。builder VM の virtio-9p 上で Go linker の mmap が EINVAL になったため |
 | 2026-12-19 | 0.1.2-1 | (this PR) | `168e45f2` (tag `v0.1.2`) | 受入。0.1.0 からの差分は `listen_port` 既定 22 と TUI 最上部の接続情報表示のみ。`go.mod` / `go.sum` / 依存と build 手順は不変 |
 | 2026-12-19 | 0.1.3-1 | (this PR) | `b45616bc` (tag `v0.1.3`) | 受入。既定の `tailscale.hostname` を起動ごとの `purrmit-<5桁の16進>` に変更。明示時は固定可。`go.mod` / `go.sum` / 依存と build 手順は不変 |
+| 2026-12-19 | 0.1.4-1 | (this PR) | `c36f27fb` (tag `v0.1.4`) | 受入。TUI 接続情報を 3 行に分割し、local の既定 cwd を起動時 cwd 継承に変更。`go.mod` / `go.sum` / 依存と build 手順は不変 |
 
 ### 次回 bump 時の確認点
 
