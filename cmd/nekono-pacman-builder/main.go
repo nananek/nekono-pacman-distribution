@@ -28,7 +28,7 @@ import (
 
 func main() {
 	repo := flag.String("repo", "/work", "repository root inside the VM")
-	configPath := flag.String("config", "/work/agent/agent.json", "agent config (optional; defaults if missing)")
+	configPath := flag.String("config", "/work/.agent/builder.json", "builder config (optional; defaults if missing)")
 	vsockPort := flag.Uint("vsock-port", 7000, "AF_VSOCK port to listen on")
 	flag.Parse()
 

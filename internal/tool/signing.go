@@ -34,14 +34,18 @@ func SigningProbeTool(env *Env) *Func {
 func SigningVerifyTool(env *Env) *Func {
 	return &Func{
 		Name:   "signing_verify",
-		Desc:   "Verify detached GPG signatures (pass the .sig paths; the target is derived by stripping .sig).",
-		Params: obj(`"sig_paths":{"type":"array","items":{"type":"string"},"description":"repo-relative or absolute .sig paths"}`, "sig_paths"),
+		Desc:   "Verify detached GPG signatures (pass the .sig paths, non-empty; the target is derived by stripping .sig). Returns {checks, all_good} with per-signature result GOOD/BAD/ERROR.",
+		Params: obj(`"sig_paths":{"type":"array","items":{"type":"string"},"description":"repo-relative or absolute .sig paths (non-empty)"}`, "sig_paths"),
 		Run: func(ctx context.Context, raw json.RawMessage) (Result, error) {
 			var a struct {
 				SigPaths []string `json:"sig_paths"`
 			}
 			if err := json.Unmarshal(raw, &a); err != nil {
 				return Result{}, err
+			}
+			if len(a.SigPaths) == 0 {
+				// Vacuously all_good=true would read as "signatures verified".
+				return Result{}, fmt.Errorf("signing_verify: sig_paths must be non-empty")
 			}
 			type check struct {
 				Sig    string `json:"sig"`

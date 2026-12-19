@@ -5,54 +5,46 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/nananek/nekono-pacman-distribution/internal/cfg"
 )
 
-// agent/agent.json is the only place that decides which tools a phase can call.
-// A typo there is a capability gap at run time (the run stops), so it is checked
-// here: every listed tool must exist in the catalog and every prompt must exist.
-func TestAgentConfigMatchesCatalog(t *testing.T) {
+// .agent/builder.json carries the builder VM's tool settings. It must load
+// through cfg.Load, keep positive timeouts, and not grow back fields for the
+// removed nekono-pacman-agent LLM loop (model, phases, ...).
+func TestBuilderConfig(t *testing.T) {
 	root, err := filepath.Abs("../..")
 	if err != nil {
 		t.Fatal(err)
 	}
-	b, err := os.ReadFile(filepath.Join(root, "agent", "agent.json"))
+	path := filepath.Join(root, ".agent", "builder.json")
+	c, err := cfg.Load(path)
 	if err != nil {
-		t.Fatalf("read agent.json: %v", err)
+		t.Fatalf("load builder.json: %v", err)
 	}
-	var cfg struct {
-		Phases map[string]struct {
-			Tools  []string `json:"tools"`
-			Prompt string   `json:"prompt"`
-		} `json:"phases"`
+	if c.ExecTimeoutSec <= 0 {
+		t.Errorf("exec_timeout_sec = %d, want positive", c.ExecTimeoutSec)
 	}
-	if err := json.Unmarshal(b, &cfg); err != nil {
-		t.Fatalf("parse agent.json: %v", err)
+	if c.BuildTimeoutSec <= 0 {
+		t.Errorf("build_timeout_sec = %d, want positive", c.BuildTimeoutSec)
 	}
-	known := map[string]bool{}
-	for _, f := range All(&Env{}) {
-		known[f.Name] = true
+	b, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("read builder.json: %v", err)
 	}
-	for name, ph := range cfg.Phases {
-		if len(ph.Tools) == 0 {
-			t.Errorf("phase %s: no tools", name)
-		}
-		for _, toolName := range ph.Tools {
-			if !known[toolName] {
-				t.Errorf("phase %s: tool %q is not in the catalog", name, toolName)
-			}
-		}
-		if ph.Prompt == "" {
-			t.Errorf("phase %s: no prompt", name)
-			continue
-		}
-		if _, err := os.Stat(filepath.Join(root, ph.Prompt)); err != nil {
-			t.Errorf("phase %s: prompt %s: %v", name, ph.Prompt, err)
-		}
+	var raw map[string]json.RawMessage
+	if err := json.Unmarshal(b, &raw); err != nil {
+		t.Fatalf("parse builder.json: %v", err)
 	}
-	// The phases the driver calls must all be defined.
-	for _, want := range []string{"preflight", "triage", "upstream", "build", "publish"} {
-		if _, ok := cfg.Phases[want]; !ok {
-			t.Errorf("agent.json is missing the %q phase", want)
+	known := map[string]bool{
+		"exec_timeout_sec":  true,
+		"build_timeout_sec": true,
+		"dist_server_path":  true,
+		"fetch_allow_hosts": true,
+	}
+	for key := range raw {
+		if !known[key] {
+			t.Errorf("builder.json has unknown field %q", key)
 		}
 	}
 }

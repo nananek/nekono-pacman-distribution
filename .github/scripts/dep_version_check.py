@@ -9,9 +9,9 @@ Idempotency:
   - Before pushing, the script checks if a PR already exists for that branch
     name (``gh pr list --head ... --state all``). If one is found, the script
     skips push to avoid clobbering an in-flight review.
-  - Commits are *unsigned*. By repository convention (CLAUDE.md) the merging
-    human re-signs the head commit with the Nekono GPG key (rga, approved on
-    the iPhone PWA) before merging.
+  - Commits are *unsigned*. By repository convention (AGENTS.md) the head
+    commit is re-signed with the Nekono GPG key via ``step_bot_pr`` before
+    merging (signing goes through rga and is approved by the key owner).
 
 Designed to be invoked by ``.github/workflows/dep-version-pr.yml``.
 """
@@ -196,8 +196,8 @@ def process_pkg(pkg_dir: Path) -> None:
         "",
         "## 注意",
         "このコミットは **unsigned** (GitHub Actions に Nekono GPG 秘密鍵は",
-        "持ち込まない方針)。merge 前に build host で取り込んで sign し直し",
-        "てから merge してください。",
+        "持ち込まない方針)。merge 前に `step_bot_pr` で署名し直してください",
+        "(署名は rga 経由で本人が承認します)。",
     ]
     body = "\n".join(body_lines)
 

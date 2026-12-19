@@ -1,7 +1,7 @@
 package tool
 
-// All is the full tool catalog. A phase only sees the subset named in
-// agent/agent.json; this list is what the registry is built from.
+// All is the full tool catalog exposed by the builder VM; this list is
+// what the registry is built from.
 func All(env *Env) []*Func {
 	return []*Func{
 		PreflightTool(env),
@@ -39,5 +39,6 @@ func All(env *Env) []*Func {
 		StepMergeTool(env),
 		StepBumpPRTool(env),
 		StepRetirePRTool(env),
+		UpstreamCompleteTool(env),
 	}
 }

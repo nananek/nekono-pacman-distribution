@@ -91,7 +91,7 @@ func FSReadTool(env *Env) *Func {
 func FSWriteTool(env *Env) *Func {
 	return &Func{
 		Name:    "fs_write",
-		Desc:    "Write one managed file under pkgs/<pkg>/ (PKGBUILD, REVIEW.md, .SRCINFO, .deps.lock). The old/new hashes are journaled for audit; use repo_diff afterwards to review.",
+		Desc:    "Write one managed file under pkgs/<pkg>/ (PKGBUILD, REVIEW.md, .SRCINFO, .deps.lock), creating pkgs/<pkg>/ if it does not exist yet (new package). The old/new hashes are journaled for audit; use repo_diff afterwards to review.",
 		Params:  obj(`"path":{"type":"string"},"content":{"type":"string"},"reason":{"type":"string","description":"why this edit is needed (journaled)"}`, "path", "content"),
 		Mutates: true,
 		Run: func(ctx context.Context, raw json.RawMessage) (Result, error) {
@@ -117,6 +117,12 @@ func FSWriteTool(env *Env) *Func {
 			before, _ := os.ReadFile(abs)
 			oldSum := sha256.Sum256(before)
 			newSum := sha256.Sum256([]byte(a.Content))
+			// A new package has no pkgs/<pkg>/ yet; the managed-set check
+			// above has already confined the path, so creating the parent
+			// cannot escape pkgs/<pkg>/.
+			if err := os.MkdirAll(filepath.Dir(abs), 0o755); err != nil {
+				return Result{}, fmt.Errorf("mkdir %s: %w", filepath.Dir(clean), err)
+			}
 			if err := os.WriteFile(abs, []byte(a.Content), 0o644); err != nil {
 				return Result{}, fmt.Errorf("write %s: %w", clean, err)
 			}

@@ -29,7 +29,7 @@
 #     (= 0.26.3 検証時に実際に 0.26.2 の cache を掴んで checksum mismatch に
 #     なった)。 version を名前に含めて cache collision を構造的に潰す。
 #     pkgver は literal のまま (= variable 参照にすると nvchecker 検知が
-#     効かなくなる。 CLAUDE.md / electron37-bin の注意書きと同じ理由)。
+#     効かなくなる。 AGENTS.md / electron37-bin の注意書きと同じ理由)。
 
 pkgname=voicevox-bin
 pkgver=0.26.3
@@ -66,7 +66,7 @@ source=(
 #       が upload した bytes に対する GitHub 側の計算値)
 #   (b) `makepkg --verifysource` による実測照合 (fresh download した 0.26.3 の
 #       part 001/002 の sha256 が上の pin と一致して通過)
-# sha256sums 自体は CLAUDE.md の review 観点 (sha256sums or sha512sums) に沿う。
+# sha256sums 自体は AGENTS.md の review 観点 (sha256sums or sha512sums) に沿う。
 # b2sum を実測できる host で次回 bump する場合は b2sums に戻してよい
 # (= その際は値の再計算が必須)。
 sha256sums=(

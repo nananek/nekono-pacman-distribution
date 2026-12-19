@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # json helpers shared by the bin/* entrypoints that grew a --json mode.
 #
-# Why this exists: nekono-pacman-agent (the harness) must not parse human log
+# Why this exists: the typed-tool harness (internal/tool) must not parse human log
 # text. Every entrypoint that the agent calls therefore prints one JSON object
 # on stdout when given --json, and keeps its existing text output otherwise.
 # In --json mode the human text is redirected to stderr, so child process logs

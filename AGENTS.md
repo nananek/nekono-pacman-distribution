@@ -1,105 +1,356 @@
-# nekono-pacman-distribution — agent instructions (OpenCode)
+# nekono-pacman-distribution — agent instructions
 
-自作 pacman repo `[nekono]`。AUR 由来の package を Claude 廃止後の OpenCode で
-review + Nekono GPG 署名して Tailscale 配信する。
+個人用の pacman リポジトリ `[nekono]`。AUR の PKGBUILD を fork したものと
+自作パッケージを、review して Nekono の GPG 鍵で署名し、Tailscale の中で
+配信する。概要は README.md にある。
 
 > **作業前に必ず読むもの**
-> - 規約の正: `CLAUDE.md`（OpenCode は自動で読まないので明示的に読む。命名 / review 観点 /
->   PKGBUILD の落とし穴 #1–7 / commit policy / 退役手順はここが正）
-> - 手順の正: skill `daily-ops`（日次: 検知〜生成 → PR/Issue 消化 → build → publish → 配信検証）
->   と `package-lifecycle`（pkg の追加・撤廃・復活。**user 承認が要る**）
-> このファイルは **harness（step ごとの隔離）** の説明と、絶対ルールの要約。
+> - 手順の正: `.agent/skills/daily-ops/`（日次運用。検知、PR / Issue の消化、
+>   build、publish、配信検証）と `.agent/skills/package-lifecycle/`
+>   （パッケージの追加・撤廃・復活。user 承認が要る）
+> - broker の使い方: `deploy/broker/broker-skill.md`
+>
+> このファイルは入口で、実行環境、役割分担、自律の境界、絶対ルールと、
+> 規約（命名、review 観点、PKGBUILD の落とし穴 #1–7、commit policy、
+> 個別事情、退役の要点）を置く。詳しい手順は skill 側が正。
 
-## この repo の harness（step ごとの隔離）
+## 実行環境
 
-既定 agent は `orchestrator`。**orchestrator は編集できない**。shell は
-`bin/preflight`（read-only）/ `bin/check-upstream` / `bin/check-deps`（今日分の検知〜生成）
-の 3 entrypoint だけ。実際の作業は phase ごとの subagent だけが行う。
+運用はエージェントが Tailscale 越しの broker 経由で行う。broker には shell がなく、
+決まった操作だけを JSON lines の typed tool で受け付ける。実際の作業は、
+セッションごとに起動して終了時に破棄する QEMU の builder VM の中で行う。
+repo は VM の `/work` に bind mount されているので、VM が消えても作業ツリーの
+汚れと `repo/` の成果物は残る。セッションを切れば消えるとは考えない。
 
-| phase | agent | できること |
+- tool の一覧と引数は `list_tools` が正。接続と tool の使い方は
+  `deploy/broker/broker-skill.md`、構成は `deploy/broker/README.md` にある。
+- 編集できるのは `fs_write` で書ける `pkgs/<pkg>/` の管理 4 file
+  (PKGBUILD、REVIEW.md、.SRCINFO、.deps.lock) だけ。それ以外のファイルは
+  broker 経由では書き換えられない。
+- build と publish は clean な master でしか実行できない。未コミットの編集が
+  残っていると拒否される。
+- 長くかかる tool (`build_run`、`dist_publish`) は応答が 1 行返るまで待つ。
+  途中で poll しない。
+- 終わりには `finish` で結果を記録し、判断を人へ渡すときは `escalate` を使う
+  (content は Issue 化、harness は能力不足として run を止める)。
+
+## phase ごとの役割
+
+役割の定義は `.agent/agents/` にある。1 人で回す場合も、phase の境界は守る。
+
+| phase | 役割 | できること |
 |---|---|---|
-| 進行・preflight・検知〜生成 | `orchestrator` | `bin/preflight` / `bin/check-upstream` / `bin/check-deps` と subagent 起動のみ |
-| bot pkgrel PR 消化 | `pr-triage` | `pkgs/<pkg>` の編集（3 点の不足時のみ）、`bin/step-bot-pr` / `bin/step-merge` |
-| upstream Issue 起点 bump | `upstream-bump` | `pkgs/<pkg>` の編集 + 調査 (webfetch / curl / tar 等)、`bin/step-upstream-pr` / `bin/step-merge`。build/publish は不可 |
-| 判断系 review | `reviewer` | 読み取りだけ（編集・commit・push・build・publish 不可） |
-| build | `builder` | `bin/build-all` と検証のみ（PR 操作・publish 不可・ファイル編集不可） |
-| publish | `publisher` | `bin/publish` と配信照合のみ（build 不可・ファイル編集不可） |
+| 進行、preflight、検知と生成 | `orchestrator` | `preflight`、`check_upstream`、`check_deps` と振り分け |
+| bot pkgrel PR の消化 | `pr-triage` | `pkgs/<pkg>` の編集 (3 点の不足時のみ)、`step_bot_pr`、`step_merge` |
+| upstream Issue 起点の bump | `upstream-bump` | `pkgs/<pkg>` の編集と調査、`step_bump_pr`、`upstream_complete`。build と publish はしない |
+| 判断系 review | `reviewer` | 読み取りだけ。編集、commit、push、build、publish はしない |
+| build | `builder` | `build_plan`、`build_run` と検証。PR 操作、publish、ファイル編集はしない |
+| publish | `publisher` | `dist_publish` と `dist_verify`。build とファイル編集はしない |
 
-強制の層:
+不可逆な操作 (Issue / PR 作成、署名 commit、push、merge) は typed tool の
+`step_*` と `check_*` だけが実行する。push の前には pre-push gate
+(`bin/prepush-review`) が走り、`master` への直 push は branch protection で
+止まる。
 
-1. **tool 層** — `opencode.jsonc` の `permissions`（既定 `ask` + 明示 `allow`）と
-   `experimental.policies`（hard deny）。agent 固有の制約は `.opencode/agents/*.md`。
-   daily-ops の run は**非対話 (ask ゼロ)** 前提で、`ask` に落ちる操作は
-   「harness の allow 漏れ」として止まる（`question` は orchestrator で deny 済み）。
-2. **command 層** — 不可逆な操作は `bin/` の単一 entrypoint だけが実行する。
-   raw な `git commit` / `git push` / `gh pr create` / `gh pr merge` は daily-ops の
-   phase agent（pr-triage / upstream-bump / builder / publisher）の shell deny で塞ぐ
-   （pattern は best-effort。build agent は通常コーディングのため対象外。最終防衛は
-   GitHub branch protection）。script が対象 file と branch を検証する。
-   - `bin/preflight` — Phase 0 の状態表示（read-only）
-   - `bin/check-upstream` — Phase 0.5: nvchecker → upstream 更新の Issue（冪等、`--dry-run` 可）
-   - `bin/check-deps` — Phase 0.5: `.deps.lock` 差分 → pkgrel bump の署名済み完成 PR（冪等、`--dry-run` 可）
-   - `bin/step-bot-pr <PR>` — 3点修正を stage → `-S` amend → `--force-with-lease` push
-   - `bin/step-upstream-pr <pkg> <ver>` — 署名 branch/commit 作成 → push → PR 作成
-   - `bin/step-retire-pr <pkg>` — 撤廃 (user 明示依頼時のみ): 削除 + 管理外参照整理 → 署名 branch/commit → push → PR 作成 (merge は user 承認後)
-   - `bin/step-merge <PR>` — 承認済み PR を merge（`deps/*-pkgrel-*` / `pkg/*` / `retire/*`）
-   - build / publish は既存の `bin/build-all` / `bin/publish`
-3. **step 層** — `.opencode/agents/*.md`。agent は「その phase の操作だけ」allow する。
-4. **server 層** — `.githooks/pre-push` + **GitHub branch protection**。pre-push hook は
-   `git push --no-verify` で抜けられるので、`--no-verify` は policy でも deny し、
-   最終防衛は branch protection（`master` 直 push 不可 / PR 必須 / force push 不可）に置く。
+## 自律の境界
 
-> ここは project config。`experimental.policies` の hard deny をより強く・確実にしたい場合は
-> user global `~/.config/opencode/opencode.json` に移す（global は repo から緩められない）。
-> ただし shell のマッチはコマンド文字列に対する best-effort。sandbox ではない。
+**確認なしで進めてよい**のは、事前に承認されている 2 経路と検知だけ。
 
-## 自律の境界（`daily-ops` skill の要約。判断に迷ったら skill 側を見る）
+0. 今日分の検知と生成 (`check_upstream` / `check_deps`)。冪等で機械的な処理
+1. bot PR (`deps/<pkg>-pkgrel-<N>`) の pkgrel bump。検証して、不足があれば
+   3 点を直して署名し、merge する
+2. upstream Issue 起点の bump。版、sha256、URL の更新、depends の追加、
+   patch の追従、build 手順の微修正の範囲
+3. 1 と 2 の build と publish。build の成功を確認できたら publish も確認なし
 
-**確認なしで進めてよい**（CLAUDE.md が事前承認している 2 経路 + 検知）:
+**止まって user に報告する**もの。PR は出してよいが merge はしない。
+Issue は open のまま、保留理由を残す。
 
-0. 今日分の検知〜生成（`bin/check-upstream` / `bin/check-deps`、Phase 0.5）— 冪等・機械的
-1. bot PR (`deps/<pkg>-pkgrel-<N>`) の pkgrel bump — 検証（不足あれば 3 点修正 + 署名）→ merge
-2. upstream Issue 起点の bump（safe-to-bump / needs-attention の範囲: 版・sha256・URL 更新、
-   depends 追加、patch 追従、build 手順の微修正）
-3. 1・2 の build → publish（build 成功を artifact で確認できた後は publish も確認なし）
-
-**止まって user に報告する**（PR は出してよいが merge しない / Issue は open のまま
-`gh issue comment` で保留理由を残す）:
-
-- supply-chain 懸念: source URL の domain/owner 変更、checksum 不一致（tarball 差し替え疑い）、
-  新規 install script / postinstall / 動的 fetch、AUR-only 依存の新規要求、異常差分
+- supply-chain の懸念。source URL の domain や owner の変更、checksum の
+  不一致、新しい install script や動的な取得、AUR-only 依存の新規要求、
+  異常な差分
 - `[nekono]` 内の他 pkg と互換が壊れる breaking change
-- 上記 2 経路の**外**の変更: 新規 package 追加、撤廃、`bin/` `.github/` `.githooks/` の変更、
-  source origin 変更、install hook 新設、機能の削除/大幅変更。**自作 PR を自分で merge しない**
-- nvchecker の誤検知が疑われる Issue（close 前に内容を示して確認）
-- harness の `ask` に落ちた操作（allow 漏れ。迂回せず最終報告に載せて止まる）
+- 上記 2 経路の外の変更。新規 package の追加、撤廃、`bin/`、`.github/`、
+  `.githooks/` の変更、source の origin 変更、install hook の新設、
+  機能の削除や大幅な変更
+- nvchecker の誤検知が疑われる Issue。close する前に内容を示して確認する
+- broker の tool では実行できない操作。迂回せず、`escalate` か最終報告で渡す
 - 判断がつかないもの
+
+自作の PR は自分で merge しない。`chore/*` のような harness や文書の変更 PR は、
+user が承認した後に user 自身が merge する。`step_merge` は
+`deps/*`、`pkg/*`、`retire/*` の branch 専用で、これらには使えない。
 
 ## 絶対ルール
 
-- commit は必ず **`-S`**（Nekono GPG）。`--no-verify` は使わない。
-- **`git add -A` / `git add .` 禁止**。path を明示（`pkgs/<pkg>/` に download cache が落ちる）。
-- **1 PKGBUILD update = 1 commit**。複数 package を 1 commit に混ぜない。
-- **host の `~/.config/remote-gpg-agent/` を VM にコピーしない**（秘密鍵と証明書は host に閉じる）。
-- `~/.config/nekono-pacman/publish.env` の**値を出力しない**。`bin/publish` が内部で
-  読み込むので agent は `source` / `cat` / `grep` しない（`shell:*publish.env*` は
-  policy で deny 済み）。
-- `sudo pacman -Sy` を自分で実行しない（client 検証は user に依頼）。
-- commit message / PR 本文末尾に attribution 行
-  `Assisted-by: OpenCode (DeepSeek V4.1 Flash)`（モデル名は実際のもの）を付ける。
-  `bin/check-deps` の機械生成 commit / PR は `Generated by ...` 形式（人間の run の
-  attribution ではないため）。
-- script / log / commit message の script 由来部分は英語 (ASCII)。コメント・REVIEW.md・
-  PR 本文は日本語でよい。
+- commit は必ず `-S` 署名 (Nekono GPG)。署名は remote-gpg-agent 経由で
+  本人が承認する形で、秘密鍵はビルドする側にも配信ホストにも置かない。
+  `--no-verify` は使わない。
+- 秘密を読み出さない。gh の token、`publish.env`、rga の設定は broker 側に
+  閉じていて、`fs_read` でも拒否される。値を出力したり commit したりしない。
+- 1 PKGBUILD update = 1 commit。複数 package を 1 commit に混ぜない。
+- `git add -A` / `git add .` は使わない。`pkgs/<pkg>/` に makepkg の download
+  cache が落ちるため、stage する path は明示する。
+- `sudo pacman -Sy` を自分で実行しない。client での検証は user に依頼する。
+- commit message と PR 本文の末尾に attribution 行
+  `Assisted-by: <harness> (<model>)` を付ける。harness と model は実際のものを
+  書く。`check_deps` の機械生成 commit と PR は `Generated by ...` 形式で、
+  人間の run の attribution ではない。
+- script、log、commit message の script 由来の部分は英語 (ASCII) で書く。
+  コメント、REVIEW.md、PR 本文は日本語でよい。
 
 ## 変更フロー
 
-- `master` から branch を切る（`master` 直 push は hook が拒否）。前例: 追加 `pkg/<name>-<ver>`、
-  撤廃 `retire/<name>`、bot 由来 `deps/<pkg>-pkgrel-<N>`、ハーネス/CI 変更 `chore/<name>`。
-- 1 pkg = 1 commit。`-S` 署名して push。push 時に pre-push gate (`bin/prepush-review`) が走る。
-- 手順・落とし穴は skill、規約の理由は `CLAUDE.md` を参照。
+- `master` から branch を切る。追加は `pkg/<name>-<ver>`、撤廃は
+  `retire/<name>`、bot 由来は `deps/<pkg>-pkgrel-<N>`、harness や文書の
+  変更は `chore/<name>`。
+- 1 pkg = 1 commit。`-S` 署名して push する。push のときに pre-push gate が走る。
+- broker で書けないファイル (README、スキル、このファイルなど) の変更は、
+  user の明示指示がある場合だけ、別の経路で PR を作る。
 
-## 通常のコーディングをしたい時
+## 規約
 
-`default_agent` は `orchestrator` なので、素の編集をしたい場合は `opencode --agent build`
-で起動するか、TUI で `/agent` から `build` に切り替える。
+### Package 命名
+
+- AUR の package 名をそのまま使う。
+- AUR にある `<name>` と `<name>-bin` の両方を抱える必要があれば両方入れる。
+  基本は片方だけ採用する。
+- `<name>-git` (rolling) は避ける。upstream の tag が切れたバージョンを
+  固定して、再現性を確保する。
+
+### PKGBUILD のソース
+
+- AUR から fork する場合は、AUR との直接連動を切って取り込む
+  (`pkgs/<name>/` に置き、`.git` は持ち込まない)。
+- `.SRCINFO` も含める。将来 AUR と diff を取りやすくするため。
+- review を通してから commit する。
+
+### Review 手順 (1 package = 1 commit)
+
+1. AUR から `pkgs/<name>/PKGBUILD` を fork する。
+2. 次を確認する。
+   - `source` URL が upstream の official path か
+     (typosquat や domain spoof が無いか)
+   - `sha256sums` (または `sha512sums`) で tarball が固定されているか
+   - `build()` / `package()` に怪しい curl、wget、exec、shell injection が無いか
+   - `depends` / `makedepends` が想定通りか
+   - `prepare()` の patch があれば、中身が合理的か
+3. 結果を `pkgs/<name>/REVIEW.md` に記録する。
+   - review 日付
+   - review した PKGBUILD の本 repo 内 SHA
+   - upstream source の commit / release tag (検証して特定したもの)
+   - findings (受入 / 改変要 / 却下)
+4. 受入版か改変版を commit する (Nekono GPG `-S` 署名必須)。
+
+### Pre-push review gate
+
+push の前に `.githooks/pre-push` から `bin/prepush-review` が走る。
+機械的に検出できる supply-chain の地雷だけを弾いて push を止める。
+
+- secret の混入
+- PKGBUILD の SKIP checksum の新規導入
+- build 関数への curl、wget、pipe-to-shell、eval、`pip install`
+  (--no-index 無し) の追加
+- `source=`、`sums`、`pkgver` を変えたのに REVIEW.md が未更新
+
+「source URL が本当に upstream official か」「build step が合理的か」といった
+判断系の review は、PR を処理する側が別に行う。script はその前段の機械 gate で、
+通過は承認ではない。緊急時の override は `git push --no-verify` だが、
+通常の運用では使わない。gate が無効な clone では、
+`git config core.hooksPath .githooks` で有効化する。
+
+### PKGBUILD でよく踏む落とし穴 (review で繰り返し指摘される項目)
+
+過去 PR の build 失敗 / review 指摘から得た学習。 同種 PKGBUILD
+を fork する時は最初から下記を踏まえる:
+
+#### 1. `pip install` を build/package() 内で動的取得しない (supply-chain)
+
+- AUR には `pip install foo bar` (= sha 検証なし) でビルド時 PyPI 取得する
+  PKGBUILD がある (= voicevox-engine 等)。 [nekono] は **不可**
+- 対処: PyPI distfile (sdist / wheel) を **source[] に vendor + sha256 pin**
+  → `pip install --no-index --no-deps --no-build-isolation --target ...` で
+  オフライン install
+- `--no-build-isolation` を入れないと、 PEP 517 が isolated venv に
+  `setuptools>=64` 等を fetch しようとして `--no-index` と衝突して fail
+  (= 実例: voicevox-engine-cuda PR #43)
+- makedepends に build dep を明示的に列挙 (= `python-setuptools` `python-wheel`
+  `python-build` `cython` `gcc` 等)。 sdist が C extension を含むなら gcc / make /
+  autoconf / automake も
+- Arch 公式 repo に無い Python module (= AUR-only。 例: `python-pyworld` 等) は
+  vendor 投入する (= AUR helper 前提を取らない方針)
+
+#### 2. prebuilt bundle 同梱の Python モジュールと system Python ABI 不一致
+
+- upstream の prebuilt bundle (`*.7z`、 `*.AppImage` 等) に `libpythonX.Y.so`
+  + 同 X.Y で build した site-packages が同梱されている場合あり (= voicevox-engine の NVIDIA bundle は Python 3.11 build を抱えている)
+- Arch の system Python は rolling、 bundle と minor version が違うと
+  extension module (`*.so`) の import で ABI 不一致
+- 対処: bundle move 後、 PyPI vendor を pip install --target する **前に**
+  bundle 由来の Python module dir + `*.dist-info` を `rm -rf` で除去
+- `pip install --target` は既存 dir に対し **warn + skip** (= 何もしない)。
+  上書きしたいなら事前削除 or `--upgrade` フラグ必須
+- 実例: voicevox-engine-cuda PR #46
+
+#### 3. multi-volume 7z (`.7z.001` + `.7z.002`) と 7zip 26.01 の挙動差異
+
+- 古い 7z は `7z x archive.7z.001` で split merge + nested .7z 再帰展開を
+  1-step で行ったが、 **7zip 26.01 は split を merge して中間 .7z を出すだけ**
+  だったり、 出力 filename が予測不能だったりする (= voicevox-bin PR #44 / #45)
+- 確実な方法:
+  ```sh
+  cat foo.7z.001 foo.7z.002 > _merged.7z
+  7z -y x _merged.7z
+  rm _merged.7z
+  ```
+- 出力 filename も bash glob で対応:
+  ```sh
+  _arr=( PATTERN* ); _file="${_arr[0]}"
+  [[ -f "$_file" ]] || { echo "[FATAL] not found"; ls -la >&2; exit 1; }
+  ```
+- makedepends に `7zip` (= `7z` binary)。 libarchive (`bsdtar`) は
+  multi-volume 7z を扱えない
+
+#### 4. 環境依存で source[] を分岐させる PKGBUILD は禁止 (非決定 build)
+
+- `if [ -c /dev/nvidia0 ]; then source=(...NVIDIA AppImage...)` のように
+  ビルドする側の GPU 有無で source を動的切替する PKGBUILD は禁止 (= sha256
+  pin が片方しか定義されない supply-chain 欠陥)
+- 必要なら **variant pkg を別 pkgname で分ける** (= `<name>-cuda` 等)。
+  `provides=<name>` / `conflicts=<name>` で AUR ベース pkg を満たす
+- 実例: voicevox-engine-cuda (PR #39)、 voicevox-bin (PR #40 で if 削除)
+
+#### 5. 細かい lint (review で頻繁に指摘される項目)
+
+- **prepare-only tool は makedepends のみ**、 depends に重複させない (= 例:
+  `7zip` を AppImage 展開のために `prepare()` で使うだけなら makedepends 専用)
+- **`sed -i.bak`** で生成される `*.bak` ファイルを `rm -f` で後片付け (=
+  srcdir 残骸の review 指摘回避)
+- **自前 file (service unit / sysusers.d / tmpfiles.d 等) の sha256** を
+  source[] と sha256sums に必ず pin。 ファイル内容変更時は再計算を忘れない
+- **REVIEW.md 更新履歴 section に当該 release の 1 行を必ず追記** (= PR で
+  PKGBUILD 触ったら追記、 build fix 系も "X.Y.Z (build fix)" 行を入れる)。
+  `source=`/`*sums`/`pkgver` を変えた場合は pre-push gate (`bin/prepush-review`)
+  が REVIEW.md 未更新を block する
+- **AUR との意図的 diff** は REVIEW.md 「依存方針」 等の section に
+  「なぜ AUR と違うのか」 を記載。 そうしないと bump の度に同じ指摘が再発する
+
+#### 6. `pip install --target` 後の cleanup と prebuilt .so 同梱 pkg の options
+
+- **PEP 610 の `direct_url.json` を削除**: `pip install --target ... <local-file>`
+  は dist-info 配下に `direct_url.json` を生成し、 そこに $srcdir 配下の
+  絶対 path を埋め込む。 published .pkg.tar.zst にビルド時の path がリーク
+  + makepkg lint が「パッケージは $srcdir へのリファレンスを含んでいます」 警告を出す
+  → pip install 後に `rm -f "$pkgdir"/.../<target>/*.dist-info/direct_url.json`
+- **`options=(!strip !debug)` を入れる**: bundle 同梱の prebuilt `.so` (= CUDA /
+  cuDNN / onnxruntime 系) は upstream で既に strip 済み + debug symbol 無し。
+  指定しないと makepkg の debug pkg 生成 + gdb-add-index 試行が大量に warning
+  を吐く (= `gdb-add-index: No index was created for ...`)。 voicevox-bin /
+  voicevox-engine-cuda はこの指定あり
+- 実例: voicevox-engine-cuda (PR #48)
+
+#### 7. 自前生成 tarball の `--mtime` に固定日付を書かない (build が無限ループする)
+
+- fork を package 化する等で submodule 込みの source tarball を自分で作る場合、
+  再現性のため `tar --mtime` を固定したくなるが、**UTC 固定値を書くと JST では
+  最大 9 時間未来**になる。 ビルドする側の時計より未来の mtime を持つファイルが
+  混ざると:
+  - qmake (`Makefile: *.pro`) や autotools (`configure: configure.ac`) の
+    **再生成ルールが毎回発火** し、 generator ↔ make が終わらないループに入る
+  - `make` が CPU を食い続けるだけで object が 1 つも生成されない
+    (= hang に見えるが実際はループ)
+- 対処: **pin した commit の author date** を使う。 定義上必ず過去で、
+  同じ commit からは同じ値が得られる (= バイト単位で再現する tarball になる)
+  ```sh
+  _epoch=$(git log -1 --format=%ct <commit>)
+  tar --sort=name --owner=0 --group=0 --numeric-owner --mtime="@${_epoch}" \
+      -czf <name>-<pkgver>.tar.gz <name>-<pkgver>
+  ```
+- 実例: moonlight-qt-nekono (PR #625)。 `--mtime='2026-09-15 00:00:00Z'` が
+  JST 09:00 になり、 qmake の config test で 20 分以上ループした
+
+### Commit policy
+
+- commit は必ず `-S` 署名 (Nekono GPG)。署名は remote-gpg-agent 経由で
+  本人が承認する。信頼の連鎖が切れない状態を保つため。
+- 1 PKGBUILD update = 1 commit。複数 package を 1 commit に混ぜない。
+  review 履歴を package 単位で追えるようにするため。
+- 大きな `bin/` の変更などは別 commit に分ける (PKGBUILD 系と切り分ける)。
+- attribution 行は AGENTS.md の絶対ルールに従う。
+
+### script の出力は英語で
+
+bin/ script の echo と log 出力は英語 (ASCII) で書く。TTY の文字化けを
+避けるため。コメントと README は日本語でよい。
+
+### Secret は commit しない
+
+GPG 秘密鍵、Tailscale の認証情報、配信や publish の資格情報は commit しない。
+環境に固有の値 (tailnet の実名など) も書かない。秘密は broker 側に閉じていて、
+読み出そうとしない。
+
+### Build artifact は repo/ で gitignore
+
+`pkgs/<name>/src/`、`pkgs/<name>/pkg/`、`pkgs/<name>/*.pkg.tar.zst` などの
+makepkg の中間物と成果物は `.gitignore` で除外する。`repo/` 配下も同様。
+GitHub に載るのは PKGBUILD と運用スクリプトだけ。
+
+## 自動化の前提
+
+日々の検知は daily-ops の中で行う。upstream の更新は `check_upstream` が
+検知して Issue を立て、Arch 公式リポジトリの依存 version の変化は
+`check_deps` が `pkgrel` を上げる署名済み PR を作る。手順は
+`.agent/skills/daily-ops/` が正。
+
+GitHub Actions の workflow 2 本 (`upstream-version-issue.yml`、
+`dep-version-pr.yml`) は手動 `workflow_dispatch` の予備。普段は使わない。
+予備経路で作られた PR は unsigned のことがあるので、merge の前に
+`step_bot_pr` で署名し直す。
+
+- `.deps.lock` の `# MISSING ...` 行は「Arch 公式 repo に無い
+  (virtual provides / AUR-only) ので監視対象外」を意味し、検知 script は
+  skip する。生成 commit はこの行を保ったまま version 行だけ更新する。
+- 新規 pkg を足したら、`nvchecker.toml` への section 追加と
+  `pkgs/<pkg>/.deps.lock` の初期化が要る。手順は
+  `.agent/skills/package-lifecycle/` にある。監視を持たない pkg
+  (自家 fork など) は、その旨を REVIEW.md に書く。
+
+### PR review 時の個別事情 (人間判断要)
+
+`pkgrel` bump の検知は機械的に「depends の version が変わったので
+`pkgrel` を上げて rebuild する」と仮定する。しかし PKGBUILD によっては、
+depends の特定 pkg と `pkgver` が同期しているので、本当は `pkgver` も
+上げる必要がある場合がある。bot 側に特例を入れず、PR review のときに
+この一覧と照らし合わせて読み替える。
+
+| pkg | sync 対象 dep | 来た PR をどう処理するか |
+|---|---|---|
+| `docker-rootless-extras` | `docker` | source URL が `docker-v${pkgver}` で moby/moby の tag に固定されている。`depends.docker` が動いたら本来 `pkgver` も同 version に上げて sha256sums を計算し直す必要がある。来た pkgrel bump PR は close し、`check_upstream` が moby/moby の release を拾って Issue を立てる経路で対応する。Issue が無ければ `check_upstream` を再実行する。 |
+
+新規 pkg を足すとき、`pkgver` が depends のどれかと version が同期する
+構造なら、必ずこの表に追記すること。書かないと「来た pkgrel bump PR を
+うっかり merge して、旧 pkgver のまま rebuild され、配布パッケージが
+更新されない」事故を踏む。
+
+## Package の退役 (要点)
+
+手順の詳細は `.agent/skills/package-lifecycle/` が正。要点だけ書く。
+
+- 撤廃は user の明示依頼がある場合だけ行う。merge も user 承認後。
+- `pkgs/<name>/` を消すだけでは、db と `repo/x86_64/` の
+  `.pkg.tar.zst` が残る。broker 経由では `step_retire_pr` が repo 側の
+  機械作業 (削除、README / nvchecker.toml / .gitignore / AGENTS.md の整理、
+  署名 commit、push、PR 作成) をまとめて行う。
+- merge の後は build で db から外して古い成果物を消し、publish して、
+  配信側に残っていないこと (404) を確認する。
+- client 側で install 済みなら外す必要がある。client の対象リストを
+  別 repo で管理している場合は、そちらの変更も別途要る。
+
+## トラブル時の参照
+
+| 症状 | 疑う場所 |
+|---|---|
+| `pacman -Sy` で `[nekono]` の署名検証が失敗する | (1) `nekono.db.tar.gz.sig` が無い、または古い (2) client 側の pacman-key の信頼が切れている (3) 署名した鍵と client が信頼している鍵の fingerprint が違う |
+| `[nekono]` にアクセスできない | (1) 配信ホストが落ちている (2) Tailscale が切れている (3) pacman.conf の Server URL が古い (4) 配信側にファイルが無い。`dist_verify` の MATCH / MISMATCH で切り分ける |
+| `makepkg` で checksum 検証が失敗する | upstream の tarball が差し替わった可能性。PKGBUILD の sha256sums を再 review して更新するか、バージョンを上げる |
+| review 後の PKGBUILD が build で失敗する | makedepends の不足、upstream の API 変更など。`pkg_verifysource` で切り分け、落とし穴 #1–7 を確認する |

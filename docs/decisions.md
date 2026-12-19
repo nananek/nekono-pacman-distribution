@@ -56,6 +56,8 @@ daily-ops を回す。構成は次のとおり:
   image を使う場合は初回に pacman で用意する必要がある。
 - **skills**: `.claude/skills/` の daily-ops / package-lifecycle は参照用に
   残す。Muse 側が実行用スキルを持つ。
+  (移行注記: 現在の skills は `.agent/skills/` に置く。daily-ops と
+  package-lifecycle もそちらを参照する。)
 
 ### 却下した案
 

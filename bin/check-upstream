@@ -14,7 +14,7 @@
 # Usage: bin/check-upstream [--dry-run] [--json]
 #   --dry-run   detect and print, but do not create Issues (safe to run)
 #   --json      print one JSON object on stdout (human text goes to stderr).
-#               Consumed by nekono-pacman-agent; see bin/lib/json.sh.
+#               Consumed by internal/tool; see bin/lib/json.sh.
 
 set -uo pipefail
 

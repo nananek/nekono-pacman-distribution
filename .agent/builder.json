@@ -1,0 +1,6 @@
+{
+  "exec_timeout_sec": 300,
+  "build_timeout_sec": 21600,
+  "dist_server_path": "",
+  "fetch_allow_hosts": []
+}

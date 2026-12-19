@@ -118,12 +118,13 @@ pacman 向けの取得は Caddy が読み取り専用で出し、publish の書�
 ├── deploy/dist/       配信ホストの docker-compose
 ├── docs/decisions.md  設計判断の記録
 ├── nvchecker.toml     upstream の更新監視の設定
-├── CLAUDE.md          規約 (レビュー手順、命名、コミット方針)
+├── .agent/            エージェント向けの役割定義、スキル、builder 設定
+├── AGENTS.md          入口、規約、レビュー手順、コミット方針
 └── repo/x86_64/       ビルド済みパッケージとデータベース (git には入れない)
 ```
 
-運用の手順は `.claude/skills/daily-ops/`、パッケージの追加と撤廃の手順は
-`.claude/skills/package-lifecycle/` にあります。GitHub Actions の
+運用の手順は `.agent/skills/daily-ops/`、パッケージの追加と撤廃の手順は
+`.agent/skills/package-lifecycle/` にあります。GitHub Actions の
 ワークフローは手動実行の予備で、普段の検知は `bin/check-upstream` と
 `bin/check-deps` が行います。
 

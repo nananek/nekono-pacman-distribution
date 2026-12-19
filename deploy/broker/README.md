@@ -1,15 +1,15 @@
 # nekono-pacman-broker (teyvat 上の Docker Compose)
 
-Muse / ChatGPT の Tailscale connector から SSH で入り、repo の daily-ops を
+接続する harness が Tailscale 経由で SSH で入り、repo の daily-ops を
 実行するためのスタック。**`teyvat` にユーザーや systemd unit は追加しない**。
 ホストには rootful Docker とこの compose project だけを置く。
 
 ## 構成
 
 ```text
-[Muse / ChatGPT cloud VM]
-   ssh -i muse_key agent@nekono-pacman-broker.<tailnet>.ts.net
-        │ Tailscale connector (SSH のみ)
+[接続する harness の実行環境]
+   ssh -i broker_key agent@nekono-pacman-broker.<tailnet>.ts.net
+        │ Tailscale (SSH のみ)
         ▼
 [teyvat: Docker Compose project]
   ├─ tailscale (ghcr.io/nananek/ts-docker-distroless:nightly)
@@ -67,7 +67,7 @@ cp .env.example .env
 #   TS_HOSTNAME=nekono-pacman-broker
 #   BROKER_IMAGE=ghcr.io/nananek/nekono-pacman-broker:latest
 
-# Muse 側の SSH 公開鍵を 1 行で置く (秘密鍵は Muse 側だけに置く)
+# 接続する harness 側の SSH 公開鍵を 1 行で置く (秘密鍵は harness 側だけに置く)
 install -m 600 /dev/null authorized_keys
 $EDITOR authorized_keys
 
@@ -100,7 +100,7 @@ SSH の TCP は sidecar に着地し、同じ netns の broker `127.0.0.1:2222` 
 shell channel を開くと JSON-lines の tool ループになる。
 
 ```sh
-ssh -i ~/.ssh/muse_key agent@nekono-pacman-broker.<tailnet>.ts.net nekono-pacman-broker
+ssh -i ~/.ssh/broker_key agent@nekono-pacman-broker.<tailnet>.ts.net nekono-pacman-broker
 ```
 
 SSH セッション上で 1 行 1 JSON の tool リクエストを送る:
@@ -109,7 +109,7 @@ SSH セッション上で 1 行 1 JSON の tool リクエストを送る:
 {"id":"1","tool":"ping"}
 {"id":"2","tool":"list_tools"}
 {"id":"3","tool":"preflight"}
-{"id":"4","tool":"fs_read","args":{"path":"CLAUDE.md"}}
+{"id":"4","tool":"fs_read","args":{"path":"AGENTS.md"}}
 {"id":"5","tool":"gh_pr","args":{"method":"list"}}
 {"id":"6","tool":"step_merge","args":{"number":942}}
 ```
@@ -133,7 +133,7 @@ SSH セッション上で 1 行 1 JSON の tool リクエストを送る:
 `deploy/broker/egress-allowlist.txt` を broker image の
 `/etc/nekono-pacman-broker/egress-allowlist.txt` に同梱し、builder VM の
 `/etc/nekono-pacman/egress-allowlist.txt` に配置する。daily-ops と
-Muse の調査が詰まらないよう、次を含む:
+接続する harness の調査が詰まらないよう、次を含む:
 
 - 複数の Arch Linux 公式 mirror（geo 考慮）
 - `pacman` / `makepkg` が必要とする AUR / PKGBUILD `source=` ホスト
@@ -173,11 +173,12 @@ go vet ./...
 - `internal/broker/server_test.go`: SSH 認証・typed tool 転送・ping が VM を起動しないこと
 - `internal/qemu/qemu_test.go`: qemu 引数・cloud-init・image の checksum 検証
 
-## 既存の `bin/*` / `nekono-pacman-agent` との関係
+## 既存の `bin/*` との関係
 
-- builder VM 内の `nekono-pacman-builder` は既存 `internal/tool` の typed
-  tool 集合をそのまま公開する。`bin/build-all` / `bin/step-*` / `bin/publish`
-  は VM 内の `/work` で従来どおり動く（VM が Arch 環境を持つため）。
-- `nekono-pacman-agent` の LLM ループ (`internal/llm` / `internal/phase`)
-  は Muse が置き換える。認証情報は broker の Docker volume / `secrets/` に
-  閉じ、Muse には tool の応答だけが返る。
+- builder VM 内の `nekono-pacman-builder` は `internal/tool` の typed tool
+  集合を公開する。`bin/build-all`、`bin/step-*`、`bin/publish` は VM 内の
+  `/work` で従来どおり動く (VM が Arch 環境を持つため)。typed tool は
+  その入口を呼ぶ形で、判断と進行は接続する harness が担う。
+- 以前あった nekono-pacman-agent の LLM ループは無くなり、進行と判断は
+  接続する harness が broker 経由で行う。認証情報は broker の Docker volume と
+  `secrets/` に閉じ、harness には tool の応答だけが返る。

@@ -4,7 +4,7 @@
 //
 //   - ndjson events on stdout (kind + fields + timestamp). The host side
 //     (nekono-build-vm / quagent) tails this to see progress while a phase is
-//     running, which the OpenCode-based harness could not do: its output was
+//     running, which the previous harness could not do: its output was
 //     only summarised at the end of the run.
 //   - human text on stderr, for the same run when a person is watching.
 //
@@ -26,7 +26,7 @@ var redactions = []struct {
 	re   *regexp.Regexp
 	with string
 }{
-	// Tailnet hosts (nekono-dist0.tail2c8c7.ts.net, ocgo.tail2c8c7.ts.net, ...).
+	// Tailnet hosts (e.g. dist.example.ts.net, builder.example.ts.net).
 	{regexp.MustCompile(`[A-Za-z0-9][A-Za-z0-9-]*\.[a-z0-9]+\.ts\.net`), "<host>"},
 	// Any remaining *.ts.net host.
 	{regexp.MustCompile(`[A-Za-z0-9][A-Za-z0-9.-]*\.ts\.net`), "<host>"},

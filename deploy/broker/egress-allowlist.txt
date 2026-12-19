@@ -9,7 +9,7 @@
 #     exact tailnet hostname below when deploying)
 #   - nvchecker + upstream investigation: GitHub releases/assets, AUR,
 #     archlinux.org, PyPI, npm, crates.io and the few release hosts used by the
-#     repo's packages. Keeping these here avoids surprises when Muse runs
+#     repo's packages. Keeping these here avoids surprises when the connecting harness runs
 #     bin/check-upstream / nvchecker itself.
 #
 # One hostname per line; '#' starts a comment. tailnet hosts (*.ts.net) are
