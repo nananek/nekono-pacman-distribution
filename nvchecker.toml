@@ -127,6 +127,14 @@ github = "nananek/pass-secret-broker"
 use_latest_release = true
 prefix = "v"
 
+[purrmit]
+# 自家 package。クラウドエージェント向けの SSH コマンド認可ゲートウェイ
+# (Go 実装)。release tag は "vX.Y.Z" 形式で GitHub Releases を切る。
+source = "github"
+github = "nananek/purrmit"
+use_latest_release = true
+prefix = "v"
+
 [pwvucontrol]
 # release tag は素の X.Y.Z 形式 (prefix 無し)。
 source = "github"
