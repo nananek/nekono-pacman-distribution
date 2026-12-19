@@ -1,207 +1,138 @@
 # nekono-pacman-distribution
 
-自作 pacman repository。AUR で配布されているけど自分で signing chain を
-握りたい (= 公式 repo + 自分の GPG trust chain だけで完結したい) パッケージ
-を、AUR PKGBUILD を fork + Claude review + Nekono GPG で署名 + Tailscale
-経由で配布する。
+個人用の pacman リポジトリ `[nekono]` のソースです。AUR の PKGBUILD を
+fork したものと、自作パッケージの PKGBUILD を置いています。ビルドした
+パッケージは Nekono の GPG 鍵で署名し、Tailscale の中だけで配信します。
+クライアントは Arch 公式リポジトリとこのリポジトリの署名だけを信頼すれば
+よく、AUR のビルド済み成果物や第三者のリポジトリを信頼する必要は
+ありません。
 
-このリポジトリは **PKGBUILD と build 用スクリプトのソース** のみ。実際の
-署名済み `.pkg.tar.zst` と repo db は build host 上の `repo/` (gitignore)
-に置かれ、Tailscale 越しの HTTP で配信される。
+このリポジトリに入るのは PKGBUILD と運用スクリプトだけです。署名済みの
+`.pkg.tar.zst` とリポジトリデータベースは `repo/x86_64/` に置きますが、
+git には入れません。配信ホスト `nekono-dist0` へは `bin/publish` で
+送ります。
 
-## 信頼モデル
+## 仕組み
 
-- AUR の PKGBUILD を **そのまま信頼しない**。fork して
-  `/security-review` skill 等で確認した上で commit する。
-- 各 PKGBUILD は対応する `REVIEW.md` を持ち、何を見たか・何を改変したかを
-  記録する。
-- ビルドした成果物は **Nekono GPG**
-  (`2641FA2BFF801BBA75E8633AEF7566A07D865C0F`) で署名する。署名は
-  remote-gpg-agent の rga 経由で、秘密鍵は iPhone の PWA の中だけに置く
-  (= build host の disk 上に秘密鍵を置かない)。
+1. `pkgs/<name>/` に PKGBUILD、`.SRCINFO`、`.deps.lock`、`REVIEW.md` を
+   置きます。`REVIEW.md` には、確認した内容と AUR から変えた点を記録します。
+2. upstream の更新は `bin/check-upstream` が検知して Issue を立てます。
+   Arch 公式リポジトリの依存パッケージが更新された場合は、
+   `bin/check-deps` が `pkgrel` を上げる PR を作ります。
+3. Issue と PR を確認してマージしたあと、`bin/build-all --pending` で
+   ビルドし、パッケージとデータベースに署名します。
+4. `bin/publish` で配信ホストへ送り、配信側のファイルが手元と一致するか
+   確かめます。
 
-## Repo 構造
+日々の運用は、Tailscale 越しの broker 経由でエージェントが行います。
+broker は shell を渡さず、決まった操作だけを JSON lines で受け付けます。
+実際の作業は、セッションごとに起動して終了時に破棄する QEMU の
+builder VM の中で行います。詳しくは
+[deploy/broker/README.md](deploy/broker/README.md) を見てください。
 
-```
-.
-├── README.md                 — この文書
-├── CLAUDE.md                 — 規約 (review 手順 / 命名 / commit policy)
-├── nvchecker.toml            — upstream version 監視設定 (bin/check-upstream が daily-ops で実行)
-├── pkgs/
-│   ├── <name>/
-│   │   ├── PKGBUILD          — AUR fork + 改変版
-│   │   ├── .SRCINFO          — makepkg --printsrcinfo 出力 (AUR diff 用)
-│   │   ├── REVIEW.md         — review log (誰が・いつ・何を)
-│   │   ├── .deps.lock        — depends/makedepends の version snapshot
-│   │   └── *.install         — (任意) post-install hook
-│   └── ...
-├── bin/
-│   ├── build-all             — pkgs/* を makepkg + sign + repo-add で一括処理
-│   ├── check-upstream        — nvchecker で upstream 更新を検知し Issue を立てる (daily-ops)
-│   ├── check-deps            — .deps.lock 差分から pkgrel bump の署名済み PR を作る (daily-ops)
-│   ├── sign-pkg              — 個別 .pkg.tar.zst を gpg --detach-sign
-│   ├── sign-pkgs             — 複数 .pkg.tar.zst を rga で並列 detach-sign (build-all が使う)
-│   ├── update-repo           — repo-add wrapper
-│   ├── prune                 — db 未登録の古い .pkg.tar.zst を削除
-│   ├── serve                 — build host 上で nginx が repo/ を Tailscale 配信
-│   └── publish               — repo/ を別配信ホストの WebDAV へ host rclone で push
-├── deploy/
-│   └── dist/                 — 配信を別ホストへ分離する docker-compose (Caddy + WebDAV)
-└── repo/                     — gitignore (built + signed artifacts)
-    └── x86_64/
-        ├── nekono.db.tar.gz
-        ├── nekono.db.tar.gz.sig
-        └── *.pkg.tar.zst{,.sig}
-```
+## 信頼の仕組み
 
-## 配布パッケージ一覧
+- AUR の PKGBUILD はそのまま使いません。`source` の取得先、チェックサムの
+  固定、ビルド手順、依存関係を確認してから取り込み、結果を `REVIEW.md` に
+  残します。
+- push の前には `.githooks/pre-push` の機械的な検査が走ります。秘密情報の
+  混入、チェックサムの `SKIP`、ビルド中の外部取得などを止めます。
+  取得先が本物かどうかといった判断は、PR を処理する側が別に行います。
+- コミット、パッケージ、リポジトリデータベースは Nekono の GPG 鍵
+  (`2641FA2BFF801BBA75E8633AEF7566A07D865C0F`) で署名します。署名は
+  remote-gpg-agent 経由で本人が承認する形で、秘密鍵はビルドする側にも
+  配信ホストにも置きません。
+- 配信ホストは署名鍵を持ちません。クライアントが署名を検証するので、
+  配信ホストが差し替えたファイルは検証で落ちます。
+
+## 配布パッケージ
 
 ### デスクトップアプリ
 
-| package | source 方針 | 役割 |
+| パッケージ | 作り方 | 役割 |
 |---|---|---|
-| `qview`          | from-source (Qt6)             | 画像ビューア |
-| `localsend-bin`  | -bin (Flutter prebuilt)       | AirDrop 代替 (LAN ファイル転送) |
-| `pwvucontrol`    | from-source (Rust/GTK4)       | PipeWire 音量コントロール |
-| `nekonolock`     | from-source (Rust)            | Sway のスクリーンロッカー (YubiKey OpenPGP / パスワード) |
-| `joplin-desktop` | from-source (Electron, system electron42) | ノート / ToDo (Joplin Desktop) |
-| `r-quick-share`  | from-source (Rust/Tauri)      | Android Quick Share (Nearby Share) 互換のファイル送受信 |
+| `qview` | ソースからビルド (Qt6) | 画像ビューア |
+| `localsend-bin` | 配布バイナリ (Flutter) | LAN でのファイル転送 |
+| `pwvucontrol` | ソースからビルド (Rust / GTK4) | PipeWire の音量コントロール |
+| `nekonolock` | ソースからビルド (Rust) | Sway のスクリーンロッカー |
+| `joplin-desktop` | ソースからビルド (Electron) | ノート / ToDo |
+| `r-quick-share` | ソースからビルド (Rust / Tauri) | Android Quick Share 互換のファイル送受信 |
+| `ff2mpv-rust` | ソースからビルド (Rust) | ブラウザ拡張 ff2mpv の native messaging host |
 
 ### システム・インフラ
 
-| package | source 方針 | 役割 |
+| パッケージ | 作り方 | 役割 |
 |---|---|---|
-| `docker-rootless-extras` | from-source             | Docker rootless mode 補助バイナリ |
-| `pam_pkcs11`             | from-source (C)         | PIV/PKCS#11 PAM 認証モジュール |
-| `purrmit`                | from-source (Go)        | クラウドエージェント向け SSH コマンド認可ゲートウェイ |
+| `docker-rootless-extras` | ソースからビルド | Docker rootless mode の補助バイナリ |
+| `pam_pkcs11` | ソースからビルド (C) | PIV / PKCS#11 の PAM 認証モジュール |
+| `purrmit` | ソースからビルド (Go) | クラウドエージェント向け SSH コマンド認可ゲートウェイ |
+| `pass-secret-broker` | ソースからビルド (Rust) | アプリごとに Secret Service を分離する broker |
+| `sane-nekono` | ソースからビルド (C) | ScanSnap iX1400 向けに手を入れた SANE |
 
 ### 音声・メディア
 
-| package | source 方針 | 役割 |
+| パッケージ | 作り方 | 役割 |
 |---|---|---|
-| `electron37-bin`          | -bin (prebuilt zip)      | voicevox-bin 用 electron37 (Arch 公式 extra が rolling で落としたため自家配布) |
-| `voicevox-bin`            | -bin (Electron AppImage) | VOICEVOX エディタ GUI |
+| `electron37-bin` | 配布バイナリ | `voicevox-bin` 用の electron37 |
+| `voicevox-bin` | 配布バイナリ (Electron AppImage) | VOICEVOX エディタ |
 
 ### 辞書
 
-| package | source 方針 | 役割 |
+| パッケージ | 作り方 | 役割 |
 |---|---|---|
-| `genshin-dict`            | from-source        | 原神固有名詞辞書 |
-| `debuyoko-seiyuu-dicterm` | scrape (WordPress) | でぶよこ声優辞書 |
-| `okaguchi-lawyer-dicterm` | scrape (WordPress) | 岡口法律辞書 |
+| `genshin-dict` | ソースからビルド | 原神の固有名詞辞書 |
+| `debuyoko-seiyuu-dicterm` | Web ページから取得 | でぶよこ声優辞書 |
+| `okaguchi-lawyer-dicterm` | Web ページから取得 | 岡口法律辞書 |
 
-## Build host セットアップ (要件)
+## クライアント側の設定
 
-新規 Arch マシン 1 台で完結。必要なもの:
+`/etc/pacman.conf` に次を追加します。
 
-- `base-devel git pacman-contrib nginx` (+ from-source build dep の
-  qt6-base / gtk4 / ffmpeg / sdl2 / nodejs / npm 等)
-- remote-gpg-agent のクライアント (`rga`) と、サーバ `https://gpg.tail2c8c7.ts.net`
-  のクライアント証明書 (`~/.config/remote-gpg-agent/`)
-- host から tailnet の `gpg.tail2c8c7.ts.net:8443` に接続できること
-- `rga ping` が `{"mode":"client","ok":true}` を返すこと
-
-ホスト構築自体は ansible-nekonodesk の Arch 経路 (= `site.yml` + 専用
-inventory entry) で管理する想定。
-
-## クライアント側設定
-
-Arch クライアント (ayaka 等) で `/etc/pacman.conf` に追加:
-
-```
+```ini
 [nekono]
 SigLevel = Required DatabaseRequired
-Server  = http://<build-host>.<tailnet>.ts.net/$arch
+Server  = http://nekono-dist0.<tailnet>.ts.net/$arch
 ```
 
-`pacman-key` で Nekono pubkey を local trust:
+Nekono の公開鍵を `pacman-key` に取り込んで、ローカルで信頼します。
 
 ```sh
 sudo pacman-key --add /etc/pacman.d/nekono.gpg
 sudo pacman-key --lsign-key 2641FA2BFF801BBA75E8633AEF7566A07D865C0F
 ```
 
-これらは ansible-nekonodesk の `pacman_nekono_repo` role
-(`apt_packages` の前段) で自動配備する想定。
+## 配信ホスト
 
-## ビルド手順 (build host で実行)
+配信はビルドと分けて、`nekono-dist0` の docker-compose で行います。
+pacman 向けの取得は Caddy が読み取り専用で出し、publish の書き込みは
+認証付きの dufs (WebDAV) が受けます。セットアップと publish の手順は
+[deploy/dist/README.md](deploy/dist/README.md) にあります。
 
-```sh
-git pull                    # 最新の PKGBUILD を取得
-bin/build-all               # makepkg + gpg sign + repo-add
-sudo systemctl reload nginx # (任意) cache 飛ばす場合
+## リポジトリの構成
+
+```text
+.
+├── pkgs/<name>/       PKGBUILD、.SRCINFO、.deps.lock、REVIEW.md
+├── bin/               検知、ビルド、署名、publish、PR 処理のスクリプト
+├── deploy/broker/     エージェント向け broker と builder VM の構成
+├── deploy/dist/       配信ホストの docker-compose
+├── docs/decisions.md  設計判断の記録
+├── nvchecker.toml     upstream の更新監視の設定
+├── CLAUDE.md          規約 (レビュー手順、命名、コミット方針)
+└── repo/x86_64/       ビルド済みパッケージとデータベース (git には入れない)
 ```
 
-署名は package ごとに iPhone の PWA で承認する。build は署名待ちで止まらず、
-`bin/sign-pkgs` が最大 4 件ずつ承認要求を出すので、PWA を開いて承認する:
+運用の手順は `.claude/skills/daily-ops/`、パッケージの追加と撤廃の手順は
+`.claude/skills/package-lifecycle/` にあります。GitHub Actions の
+ワークフローは手動実行の予備で、普段の検知は `bin/check-upstream` と
+`bin/check-deps` が行います。
 
-```sh
-rga ping        # クライアント証明書とサーバ疎通の確認
-bin/build-all
-```
+## ライセンス
 
-## 配信の分離 (別ホスト, docker-compose) — optional
+このリポジトリの内容は [0BSD](LICENSE) で配布します。帰属表記は不要で、
+改変と再配布も自由です。AUR のメンテナがここの変更を AUR 側へ取り込む
+ときに、ライセンスの手続きで止まらないようにするためです。取り込みは
+歓迎します。連絡も不要です。
 
-既定ではビルドと配信を同一ホスト (nekono-pacman0) で行い、`bin/serve` の
-nginx が Tailscale 越しに `repo/` を配信する。配信を**別ホストに切り離す**
-compose 一式を `deploy/dist/` に用意している (nekono-dist0 でデプロイ済み)。
-
-- 配信ホストで docker-compose を上げると、tailscale sidecar で tailnet に
-  参加した上で 2 経路を出す:
-  - **匿名 GET** (pacman) = **Caddy** `:80`、volume は read-only mount
-  - **認証 PUT** (publish) = **dufs** WebDAV `:8080`、volume は read-write mount
-  - read 側の `:ro` mount が「配信は書けない土管」の security 境界。
-- build host は `bin/build-all` 後に **`bin/publish`** を叩く。build host の
-  `rclone` で署名済み `repo/x86_64/` を dufs (`:8080`) の WebDAV へ sync する
-  (docker 不要。`--copy-links` で `nekono.db` symlink を実体化、db と `*.sig`
-  は 2 pass 目で強制更新)。
-- **信頼モデルは不変**: `SigLevel=Required` で client が Nekono GPG を検証する
-  ため、配信ホストは署名鍵を持たない土管でよい。
-- client は `Server` を配信ホスト (Caddy `:80`) に向け替えるだけ。
-
-手順は `deploy/dist/README.md` 参照。配信ホストのプロビジョニングと client の
-`Server` URL 差し替えは ansible-nekonodesk 側で行う。
-
-## Muse 接続 (Tailscale 経由の broker + QEMU builder)
-
-OpenCode 依存をやめ、Muse / ChatGPT の Tailscale connector (SSH) から
-daily-ops を回す構成を `deploy/broker/` に置いている。`teyvat` 上には
-rootful Docker Compose だけを置き、専用ユーザーは作らない。
-
-- `tailscale`: `ghcr.io/nananek/ts-docker-distroless:nightly` (userspace sidecar)
-- `nekono-pacman-broker`: 本 repo の `Dockerfile` が作る distroless image
-  (`ghcr.io/nananek/nekono-pacman-broker`) を GHCR で配布。SSH endpoint は
-  このコンテナの `127.0.0.1:2222` で、shell ではなく typed tool の JSON lines
-  だけを受ける。
-- `nekono-pacman-builder`: SSH セッションで初めて tool を呼んだときに broker
-  が QEMU で起動する ephemeral Arch VM。`internal/tool` の typed tool を
-  vsock 越しに実行し、セッション終了で破棄する。
-
-手順・secrets の置き方・SSH の使い方・egress allowlist (nvchecker を含む) は
-`deploy/broker/README.md`、設計判断は `docs/decisions.md` を参照。
-
-## License
-
-本リポジトリは [**0BSD (Zero-clause BSD)**](https://opensource.org/license/0bsd)
-で配布する (= 全文は `LICENSE`)。 attribution / 帰属表記不要、 商用利用 OK、
-改変・再配布自由、 無保証。
-
-選定理由は **AUR メンテナとの摩擦回避**。 `pkgs/<name>/PKGBUILD` は AUR
-fork に Nekono review + 改変を加えたものなので、 AUR メンテナがこの
-リポジトリの改変を upstream の AUR PKGBUILD に取り込む (= cherry-pick) 経路
-を license 観点で妨げない / 阻害しないことを最優先にした:
-
-- MIT / BSD-3-Clause 等 attribution 要件付きの license だと、 AUR メンテナが
-  back-port 時に license header 等の遵守義務を負う形になる (= AUR 慣行と衝突)
-- 0BSD は attribution すら要らないので、 AUR メンテナは何も気にせず diff を
-  cherry-pick できる
-- AUR PKGBUILD 自体は慣行的に license を明示しない (= do-what-you-want 扱い)
-  ので、 0BSD はこの de facto に最も近い formal license
-
-`pkgs/<name>/` 配下の PKGBUILD で扱う **配布対象の application 本体** は、
-それぞれの PKGBUILD の `license=()` 行に記載された upstream license に従う
-(= 本リポジトリの 0BSD はあくまで Nekono オリジナル部分 = `bin/`, `.github/`,
-review/build 仕組み + 各 PKGBUILD への Nekono 改変分にかかる)。
-
-**AUR メンテナへ**: cherry-pick 大歓迎、 何の連絡も不要。 そのまま AUR に
-持って帰ってください。
+配布するアプリケーション本体のライセンスは、各 PKGBUILD の `license=()` に
+書かれた upstream のライセンスに従います。
