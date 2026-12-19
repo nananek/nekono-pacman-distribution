@@ -76,6 +76,7 @@
 | `docker-rootless-extras` | from-source             | Docker rootless mode 補助バイナリ |
 | `eleos`                  | from-source (Go)        | nftables ファイアウォール (YAML 設定、netlink 直操作) |
 | `pam_pkcs11`             | from-source (C)         | PIV/PKCS#11 PAM 認証モジュール |
+| `purrmit`                | from-source (Go)        | クラウドエージェント向け SSH コマンド認可ゲートウェイ |
 
 ### 音声・メディア
 

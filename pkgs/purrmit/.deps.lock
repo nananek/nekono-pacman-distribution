@@ -1,0 +1,6 @@
+# Snapshot of Arch official repo versions for depends + makedepends of purrmit.
+# Auto-generated and updated by .github/workflows/dep-version-pr.yml.
+# Source: pkgs/purrmit/.SRCINFO (depends + makedepends entries).
+# Format: 1 line per package: <name>=<full-version>
+
+go=2:1.27.5-1

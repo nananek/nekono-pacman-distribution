@@ -1,0 +1,43 @@
+# Maintainer: Nekono Nana KAKKO KARI <3267314+nananek@users.noreply.github.com>
+#
+# 自家 source PKGBUILD (AUR fork ではない)。nananek/purrmit の GitHub Release
+# tag archive から Go 製の SSH コマンド認可ゲートウェイを build する。
+# purrmit は常駐せず、必要なときに端末から起動する。設定ファイルや systemd
+# unit は同梱しない ($XDG_CONFIG_HOME/purrmit/ に置く)。
+#
+# 配布先は [nekono] repo。
+
+pkgname=purrmit
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="SSH gateway that requires a description and user approval for each command"
+arch=('x86_64')
+url="https://github.com/nananek/purrmit"
+license=('MIT')
+depends=()
+makedepends=('go')
+optdepends=('openssh: ssh targets use the system ssh client')
+source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=('af1967ebfdc07a5a44c2122c93a456e6b72b905da04623b37301660c02266c00')
+
+build() {
+	cd "$pkgname-$pkgver"
+	export CGO_ENABLED=0
+	go build -buildvcs=false -trimpath -ldflags '-s -w' -o purrmit ./cmd/purrmit
+}
+
+check() {
+	cd "$pkgname-$pkgver"
+	export CGO_ENABLED=0
+	# /tmp が noexec の環境でも go test の一時バイナリを実行できるよう、
+	# $srcdir 配下を TMPDIR にする。
+	mkdir -p "$srcdir/tmp"
+	TMPDIR="$srcdir/tmp" go test ./...
+}
+
+package() {
+	cd "$pkgname-$pkgver"
+	install -Dm755 purrmit "$pkgdir/usr/bin/purrmit"
+	install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+	install -Dm644 README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
+}
