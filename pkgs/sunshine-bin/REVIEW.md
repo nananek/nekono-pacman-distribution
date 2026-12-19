@@ -110,3 +110,4 @@ upstream の新 release (v2026.5xx.xxxxxx 等) が出たら:
 | 2026-12-10 | 2026.914.233613-10 | (this PR) | — (pkgrel bump のみ) | `pkgrel` +1 (deps changed): curl 8.23.0-2 → 8.24.0-1 |
 | 2026-12-13 | 2026.914.233613-11 | (this PR) | — (pkgrel bump のみ) | `pkgrel` +1 (deps changed): qt6-base 6.12.1-1 → 6.12.1-2 |
 | 2026-12-17 | 2026.914.233613-12 | (this PR) | — (pkgrel bump のみ) | `pkgrel` +1 (deps changed): vulkan-icd-loader 1.4.363.0-1 → 1.4.370.0-1 |
+| 2026-12-19 | 2026.914.233613-13 | (this PR) | — (pkgrel bump のみ) | `pkgrel` +1 (deps changed): which 2.25-1 → 2.26-1 |
