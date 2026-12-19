@@ -30,9 +30,12 @@ check() {
 	cd "$pkgname-$pkgver"
 	export CGO_ENABLED=0
 	# /tmp が noexec の環境でも go test の一時バイナリを実行できるよう、
-	# $srcdir 配下を TMPDIR にする。
-	mkdir -p "$srcdir/tmp"
-	TMPDIR="$srcdir/tmp" go test ./...
+	# exec 可能な /var/tmp を TMPDIR にする。$srcdir は virtio-9p 上の
+	# builder VM で Go linker の mmap が EINVAL になるため使わない。
+	local test_tmp
+	test_tmp=$(mktemp -d /var/tmp/purrmit-check.XXXXXX)
+	trap 'rm -rf "$test_tmp"' EXIT
+	TMPDIR="$test_tmp" go test ./...
 }
 
 package() {
