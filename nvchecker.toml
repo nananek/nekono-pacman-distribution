@@ -77,14 +77,6 @@ github = "localsend/localsend"
 use_latest_release = true
 prefix = "v"
 
-[nekono-btkeycast]
-# 自家 package。 キーボードを BLE HID-over-GATT (HOGP) で iPad へ転送する
-# 常駐デーモン + waybar モジュール。 release tag は vX.Y.Z 形式 (prefix "v")。
-source = "github"
-github = "nananek/nekono-btkeycast"
-use_latest_release = true
-prefix = "v"
-
 [nekonolock]
 # 自家 package。 Sway (ext-session-lock-v1) 用のスクリーンロッカー。
 # release tag は vX.Y.Z 形式 (prefix "v")。
