@@ -55,7 +55,6 @@ builder VM の中で行います。詳しくは
 | `localsend-bin` | 配布バイナリ (Flutter) | LAN でのファイル転送 |
 | `pwvucontrol` | ソースからビルド (Rust / GTK4) | PipeWire の音量コントロール |
 | `nekonolock` | ソースからビルド (Rust) | Sway のスクリーンロッカー |
-| `joplin-desktop` | ソースからビルド (Electron) | ノート / ToDo |
 | `r-quick-share` | ソースからビルド (Rust / Tauri) | Android Quick Share 互換のファイル送受信 |
 | `ff2mpv-rust` | ソースからビルド (Rust) | ブラウザ拡張 ff2mpv の native messaging host |
 
