@@ -2,7 +2,7 @@
 
 ## 状態
 
-**review 済み、approve** (2026-12-20、0.4.0 へ bump。初回 review は 2026-12-19 の自家 PKGBUILD 新規作成)
+**review 済み、approve** (2026-12-20、0.4.1 へ bump。初回 review は 2026-12-19 の自家 PKGBUILD 新規作成)
 
 AUR に `purrmit` は存在しない (`aur.archlinux.org/rpc/v5/info?arg[]=purrmit` が
 2026-12-19 時点で `resultcount: 0`)。Arch 公式 repo にも無い。nananek 自身の
@@ -28,18 +28,18 @@ install し、設定ファイルや systemd unit は同梱しない。
 - AUR: **なし** (2026-12-19 時点で RPC `info` が 0 件)
 - Upstream: https://github.com/nananek/purrmit
   - 主開発者 nananek (= 自家 upstream)
-  - tag `v0.4.0` (commit `b4977f3fc0849276c1c901fe66a8c9a463ca2fc0`)
+  - tag `v0.4.1` (commit `8ce9b547d17e48baed13b2eae6e3e71c4e0860f7`)
   - tag GPG 署名: **verified** (GitHub API の verification で valid を確認)
   - license: MIT
-- distfile: GitHub Release archive (`archive/refs/tags/v0.4.0.tar.gz`。
-  GitHub Release `v0.4.0` は 2026-12-20 公開、draft / prerelease ではない)
+- distfile: GitHub Release archive (`archive/refs/tags/v0.4.1.tar.gz`。
+  GitHub Release `v0.4.1` は 2026-12-20 公開、draft / prerelease ではない)
 
 ## 検証結果
 
-- [x] `source` URL = `github.com/nananek/purrmit/archive/refs/tags/v0.4.0.tar.gz`
+- [x] `source` URL = `github.com/nananek/purrmit/archive/refs/tags/v0.4.1.tar.gz`
   - 自家 upstream、typosquat / domain spoof の対象外
 - [x] `sha256sums` 独立検証
-  - 実測: `2746dae7253f01a28959e43f70903da68f5285af6ad0001430325419c56c3f70`
+  - 実測: `7b9e2df2293ad5f8c6e752afb1a01712c928733dc290646f54c164e14feeebca`
 - [x] `go.mod`: `go 1.27.4`、Arch 公式 `extra` の `go` は `2:1.27.5-1` で
   `.deps.lock` の version より新しく、`GOTOOLCHAIN=auto` の toolchain download は
   走らない。依存は `golang.org/x/crypto`、`golang.org/x/term`、`tailscale.com` と
@@ -65,6 +65,10 @@ install し、設定ファイルや systemd unit は同梱しない。
 - [x] v0.3.0 → v0.4.0 の差分は PR #4 のマージ (exec `hello` の入口とガイド、
   `pending` / `error` への案内、未知 exec のエラー応答、認可画面のボタン余白と
   マウスホバー)。`go.mod` / `go.sum` / 依存と `build()` / `check()` /
+  `package()` の手順は不変。CI は PR と main の両方で成功
+- [x] v0.4.0 → v0.4.1 の差分は PR #5 のマージ (承認待ちの新着を待ちタブの
+  点滅で知らせる、完了メッセージを4秒で自動消去。変更は `internal/console`
+  の5ファイルのみ)。`go.mod` / `go.sum` / 依存と `build()` / `check()` /
   `package()` の手順は不変。CI は PR と main の両方で成功
 - [x] build + `go test ./...` は upstream CI で成功。packaging は build_run で確認する
 
@@ -99,6 +103,7 @@ exec できずに落ちるため (実際に system_hardening 適用後の host �
 | 2026-12-20 | 0.2.0-1 | (this PR) | `036ad9ab` (tag `v0.2.0`) | 受入。マウス操作と実行中出力表示、OSC 等の無害化、CI 追加。`go.mod` / `go.sum` / 依存と build 手順は不変 |
 | 2026-12-20 | 0.3.0-1 | (this PR) | `9794058a` (tag `v0.3.0`) | 受入。ファイル読み書きコマンドと認可画面の太字・patch 色分け。`go.mod` / `go.sum` / 依存と build 手順は不変 |
 | 2026-12-20 | 0.4.0-1 | (this PR) | `b4977f3f` (tag `v0.4.0`) | 受入。exec `hello` の入口とガイド、認可画面のボタン余白とマウスホバー。`go.mod` / `go.sum` / 依存と build 手順は不変 |
+| 2026-12-20 | 0.4.1-1 | (this PR) | `8ce9b547` (tag `v0.4.1`) | 受入。承認待ち新着の待ちタブ点滅と完了メッセージの自動消去。`go.mod` / `go.sum` / 依存と build 手順は不変 |
 
 ### 次回 bump 時の確認点
 
