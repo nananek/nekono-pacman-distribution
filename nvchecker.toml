@@ -85,6 +85,15 @@ github = "nananek/nekonolock"
 use_latest_release = true
 prefix = "v"
 
+[noticord-client]
+# 自家 package。 noticord (Discord 互換の通知・認可基盤) の Flutter 製
+# Linux デスクトップ client。release tag は "vX.Y.Z" 形式で、tag は
+# repo 全体 (server 含む) に打たれる。
+source = "github"
+github = "nananek/noticord"
+use_latest_release = true
+prefix = "v"
+
 [pam_pkcs11]
 # OpenSC は release tag に "pam_pkcs11-X.Y.Z" の prefix を付ける。
 source = "github"

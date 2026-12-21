@@ -1,0 +1,57 @@
+# Maintainer: Nekono Nana KAKKO KARI <3267314+nananek@users.noreply.github.com>
+#
+# 自家 source PKGBUILD (AUR fork ではない)。nananek/noticord の GitHub
+# Release tag archive から、Flutter 製デスクトップ client (client/) のみを
+# build する。server (Go 実装) と Web UI は同梱しない。
+#
+# Flutter SDK は Arch 公式 repo に無く AUR のみのため、makedepends には
+# 入れない。upstream の CI (.github/workflows/fdroid.yml) が pin する
+# 3.50.3 の公式 SDK tarball を source に加え、sha256 で固定して使う。
+# 根拠と review は REVIEW.md。
+#
+# 配布先は [nekono] repo。
+
+pkgname=noticord-client
+pkgver=0.1.1
+pkgrel=1
+pkgdesc="noticord client for Linux desktop (Flutter)"
+arch=('x86_64')
+url="https://github.com/nananek/noticord"
+license=('custom')
+_flutterver=3.50.3
+depends=('gtk3' 'libsecret')
+makedepends=('clang' 'cmake' 'git' 'ninja' 'pkgconf')
+optdepends=('org.freedesktop.secrets: Secret Service backend for credential storage')
+options=('!strip' '!debug')
+source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz"
+        "flutter_linux_${_flutterver}-stable.tar.xz::https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_${_flutterver}-stable.tar.xz")
+sha256sums=('1bbe1b6c499194ef47470626e188b5fd6e1bfd3900169dfb7372ade29f743705'
+            '2e33e549e2dc61593bad95296ca55da2bae072c2d84e9c010d80a982037364ce')
+
+build() {
+	export PATH="$srcdir/flutter/bin:$PATH"
+	export PUB_CACHE="$srcdir/.pub-cache"
+	cd "$srcdir/noticord-$pkgver/client"
+	flutter config --no-analytics
+	flutter config --enable-linux-desktop
+	flutter pub get
+	flutter build linux --release
+}
+
+check() {
+	export PATH="$srcdir/flutter/bin:$PATH"
+	export PUB_CACHE="$srcdir/.pub-cache"
+	cd "$srcdir/noticord-$pkgver/client"
+	flutter test
+}
+
+package() {
+	cd "$srcdir/noticord-$pkgver/client"
+	local _bundle="build/linux/x64/release/bundle"
+	install -dm755 "$pkgdir/usr/lib/$pkgname"
+	cp -a "$_bundle/." "$pkgdir/usr/lib/$pkgname/"
+	install -dm755 "$pkgdir/usr/bin"
+	ln -s "/usr/lib/$pkgname/noticord_client" "$pkgdir/usr/bin/noticord_client"
+	install -Dm644 linux/work.chromoly.noticord.desktop \
+		"$pkgdir/usr/share/applications/work.chromoly.noticord.desktop"
+}
