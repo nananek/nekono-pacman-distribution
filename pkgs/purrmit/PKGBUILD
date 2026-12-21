@@ -8,7 +8,7 @@
 # 配布先は [nekono] repo。
 
 pkgname=purrmit
-pkgver=0.5.1
+pkgver=0.5.2
 pkgrel=1
 pkgdesc="SSH gateway that requires a description and user approval for each command"
 arch=('x86_64')
@@ -18,7 +18,7 @@ depends=()
 makedepends=('go')
 optdepends=('openssh: ssh targets use the system ssh client')
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
-sha256sums=('8c62bd24202a09b5aa777334e4ff0f16702015a227b8889cc572b6a0bb42161f')
+sha256sums=('88f09d18e4318f66e68db5b586f6dc410a982ba4efe0a15b1e3decd2f7b451dd')
 
 build() {
 	cd "$pkgname-$pkgver"
