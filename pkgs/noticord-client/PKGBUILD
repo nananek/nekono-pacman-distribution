@@ -29,6 +29,10 @@ sha256sums=('1bbe1b6c499194ef47470626e188b5fd6e1bfd3900169dfb7372ade29f743705'
             '2e33e549e2dc61593bad95296ca55da2bae072c2d84e9c010d80a982037364ce')
 
 build() {
+	# flutter tool は $HOME/.config/flutter へ設定を書く。build 環境の
+	# HOME が read-only の場合に失敗するため、HOME を srcdir 内へ向ける
+	# (初回 build_run で実際に踏んだ。REVIEW.md 参照)。
+	export HOME="$srcdir/.home"
 	export PATH="$srcdir/flutter/bin:$PATH"
 	export PUB_CACHE="$srcdir/.pub-cache"
 	cd "$srcdir/noticord-$pkgver/client"
@@ -39,6 +43,7 @@ build() {
 }
 
 check() {
+	export HOME="$srcdir/.home"
 	export PATH="$srcdir/flutter/bin:$PATH"
 	export PUB_CACHE="$srcdir/.pub-cache"
 	cd "$srcdir/noticord-$pkgver/client"

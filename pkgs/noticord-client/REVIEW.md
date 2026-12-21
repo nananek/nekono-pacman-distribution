@@ -101,8 +101,16 @@ upstream への LICENSE 追加が望ましい (次回 bump 時の確認点に入
 
 ## 懸念・未検証 (build 前)
 
-- build は package-lifecycle の規約どおり merge 前には実行していない。
-  初回 `build_run` で確認する項目:
+- 初回 `build_run` (2026-12-22、PR #974 の merge 後) は失敗した。
+  download と checksum 検証、source の展開までは通ったが、`build()` の
+  最初で flutter tool が `$HOME/.config/flutter` を作ろうとして失敗した
+  (builder の HOME が read-only。`Error: Flutter failed to create a
+  directory at "/home/agent/.config/flutter". The file system is
+  read-only.`)。対策として `build()` / `check()` で
+  `HOME="$srcdir/.home"` を export するよう PKGBUILD を直した
+  (この修正の PR で対応)。pkgver / pkgrel は変えていない
+  (まだ build・配信が済んでいない版のため)
+- 修正後の `build_run` で確認する項目:
   - flutter tool の artifact 取得 (engine / pub) が builder の egress で通るか
   - clang 23 と runner の `-Werror` で build が通るか
   - `check()` の `flutter test` が headless 環境で通るか
@@ -128,7 +136,8 @@ upstream への LICENSE 追加が望ましい (次回 bump 時の確認点に入
 
 | 日付 | release | review した PKGBUILD repo SHA | upstream tag commit | findings |
 |---|---|---|---|---|
-| 2026-12-21 | 0.1.1-1 | (this PR) | `70807854` (tag `v0.1.1`) | 受入 (自家 PKGBUILD 新規作成) |
+| 2026-12-21 | 0.1.1-1 | (#974) | `70807854` (tag `v0.1.1`) | 受入 (自家 PKGBUILD 新規作成) |
+| 2026-12-22 | 0.1.1-1 | (修正 PR) | `70807854` (tag `v0.1.1`) | 初回 build_run が HOME read-only で失敗したため、`build()` / `check()` で HOME を srcdir 内へ向けた |
 
 ### 次回 bump 時の確認点
 
