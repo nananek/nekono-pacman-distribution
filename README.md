@@ -57,6 +57,7 @@ builder VM の中で行います。詳しくは
 | `nekonolock` | ソースからビルド (Rust) | Sway のスクリーンロッカー |
 | `r-quick-share` | ソースからビルド (Rust / Tauri) | Android Quick Share 互換のファイル送受信 |
 | `ff2mpv-rust` | ソースからビルド (Rust) | ブラウザ拡張 ff2mpv の native messaging host |
+| `noticord-client` | ソースからビルド (Flutter) | noticord の Linux デスクトップ client |
 
 ### システム・インフラ
 
