@@ -2,7 +2,7 @@
 
 ## 状態
 
-**review 済み、approve** (2026-11-29)
+**review 済み、approve** (2026-12-23、0.2.2 へ bump。初回 review は 2026-11-28)
 
 AUR には存在しない自家 package。upstream は `nananek/pass-secret-broker`。
 `pass-secret-service` を置き換え、sandbox 内アプリごとに Secret Service の
@@ -12,16 +12,22 @@ store を分離する broker と、その systemd user unit を配布する。
 
 - Upstream: https://github.com/nananek/pass-secret-broker
   - license: MIT
-  - release: `v0.2.0` (signed annotated tag)
-  - tag commit: `57c45698e855119a56c714361dc8887eb8a0bde1`
-- source URL: `https://github.com/nananek/pass-secret-broker/archive/refs/tags/v0.2.0.tar.gz`
-- b2sum: `d895405419a88054937b1019ecab7544389bbd6fc9e5e6213c64bac8af71b0fcc5f2264b44061d76dc7213f3d17ce5156f5283b78c07f54730ec616fb267cf7a`
-- sha256 (参考): `1f0faf1dec4e31f6a5eee2cd61df6a0abe5aaa7b135218d13811bdf4ff889165`
+  - release: `v0.2.2` (lightweight tag。v0.2.0 の署名付き annotated tag とは異なる)
+  - tag commit: `5bb7c1ef608f80ae8b5a17c8209b92048ef432ff`
+- source URL: `https://github.com/nananek/pass-secret-broker/archive/refs/tags/v0.2.2.tar.gz`
+- b2sum: `e285b19a1df9e05032837aad917e0b156ec7280b0f6ffeab8072b2fd7d6ca2980c1b28d3544766c8b72b0e3b6e69d58d288581c768011ee354256df525bc309c`
+- sha256 (参考): `4dd1846a2ff98d00896979eecc6797fb515f44a021191c51ad3d8457938bbe1c`
 
 ## 検証結果
 
-- [x] source URL は upstream の tag archive。tag は Nekono GPG で署名済み
-- [x] b2sums がダウンロードした tarball と一致
+- [x] source URL は upstream の tag archive。v0.2.2 の tag は lightweight で
+  署名は無いため、正当性は b2sum / sha256 の独立実測と GitHub Release
+  (2026-12-22 公開、draft / prerelease ではない) の公開状態で担保する
+- [x] b2sums がダウンロードした tarball と一致 (独立実測)
+- [x] v0.2.0 → v0.2.2 の差分は `Cargo.toml` / `Cargo.lock` の依存更新
+  (num-bigint 0.4 → 0.5、toml 0.8 → 1.2 ほか) と CI / dependabot 設定のみ。
+  Rust ソースと systemd unit 2 本は不変で、`build()` / `check()` /
+  `package()` の手順も不変
 - [x] `prepare()` は `cargo fetch --locked` のみ。build は `cargo build --frozen`
 - [x] `build()` / `package()` に curl / wget / eval / pipe-to-shell 無し
 - [x] `check()` で `cargo test --frozen --features test-support` を実行
@@ -69,3 +75,4 @@ dotfiles の wrapper 登録で行う。旧 `Default/` store は自動移行し�
 | 2026-12-01 | 0.2.0-3 | (this PR) | — (pkgrel bump のみ) | `pkgrel` +1 (deps changed): rust 1:1.100.0-1 → 1:1.100.1-1 |
 | 2026-12-11 | 0.2.0-4 | (this PR) | — (pkgrel bump のみ) | `pkgrel` +1 (deps changed): dbus 1.16.4-1 → 1.16.6-1, glibc 2.44+r78+gfcfb867c58ab-1 → 2.44+r95+ga19add984c22-1 |
 | 2026-12-17 | 0.2.0-5 | (this PR) | — (pkgrel bump のみ) | `pkgrel` +1 (deps changed): rust 1:1.100.1-1 → 1:1.100.1-2 |
+| 2026-12-23 | 0.2.2-1 | (this PR) | `5bb7c1e` (v0.2.2) | 受入。依存更新のみ (num-bigint 0.4 → 0.5、toml 0.8 → 1.2 ほか Cargo.lock 更新)。本体コードと unit は 0.2.0 から不変。b2sum / sha256 を独立実測 |
