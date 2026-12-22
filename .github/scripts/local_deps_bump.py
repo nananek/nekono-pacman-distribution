@@ -386,7 +386,7 @@ def main() -> int:
             print(f"[{entry['pkg']}] FAILED: {e}", file=sys.stderr)
             run("git", "reset", "--hard", "master", check=False)
             run("git", "checkout", "master", check=False)
-            run("git", "branch", "-D", branch, check=False)
+            run("git", "branch", "-D", entry["branch"], check=False)
             failed += 1
             result["status"] = "failed"
             result["error"] = str(e)

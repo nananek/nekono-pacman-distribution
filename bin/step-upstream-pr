@@ -15,6 +15,9 @@
 #     never committed, and the tree is clean for the merge that follows)
 #   - commits with a Nekono GPG signature (`-S`)
 #   - pushes (the pre-push gate runs here) and opens the PR
+#   - if a previous run already pushed the branch but failed before the PR
+#     was opened, creates only the PR (resume); if a PR is already open
+#     for the branch, blocks so that PR is reviewed instead
 #
 # It does NOT merge. After judgment review, use: bin/step-merge <PR>
 #
@@ -90,49 +93,6 @@ if [ "$(git rev-parse HEAD)" != "$(git rev-parse origin/master)" ]; then
 fi
 
 branch="pkg/$pkg-$ver"
-if git show-ref --verify --quiet "refs/heads/$branch"; then
-    note "BLOCK: local branch '$branch' already exists"
-    exit 1
-fi
-
-# A leftover remote branch of the same name (an open PR from an earlier run)
-# makes the push a non-fast-forward. The bump is already done there, so merge
-# that PR instead of rebuilding it.
-if git ls-remote --exit-code --heads origin "$branch" >/dev/null 2>&1; then
-    note "BLOCK: origin already has '$branch' (an open PR for this bump)."
-    note "review it with gh_pr diff and merge it with bin/step-merge <PR>, or close the PR first."
-    exit 1
-fi
-
-allow=("PKGBUILD" "REVIEW.md" ".SRCINFO" ".deps.lock")
-
-# Refuse untracked files under pkgs/<pkg> that are not allowlisted (cache trap).
-while IFS= read -r line; do
-    [ -n "$line" ] || continue
-    st="${line%% *}"
-    path="${line#* }"
-    case "$st" in
-        '??')
-            f="$(basename "$path")"
-            if ! printf '%s\n' "${allow[@]}" | grep -qx "$f"; then
-                note "BLOCK: untracked file under pkgs/$pkg: $path (cache? remove it)"
-                exit 1
-            fi
-            ;;
-    esac
-done < <(git status --porcelain -- "pkgs/$pkg")
-
-# Stage on the current (master) index first, then create the branch. Staging
-# before checkout avoids leaving an empty branch behind if nothing changed.
-for f in "${allow[@]}"; do
-    [ -e "pkgs/$pkg/$f" ] || continue
-    git add -- "pkgs/$pkg/$f"
-done
-
-if git diff --cached --quiet; then
-    note "BLOCK: nothing staged under pkgs/$pkg (no diff vs HEAD)"
-    exit 1
-fi
 
 # Clean up temp files always, and remove a half-created branch if a later step
 # (commit / push / gh pr create) fails, so a retry is not blocked by the
@@ -151,20 +111,84 @@ on_exit() {
 }
 trap on_exit EXIT
 
-git checkout -b "$branch"
-created=1
-
-if [ -z "$msgfile" ]; then
-    msgfile="$(mktemp)"; cleanup+=("$msgfile")
-    printf '%s: bump to %s\n' "$pkg" "$ver" > "$msgfile"
+if git show-ref --verify --quiet "refs/heads/$branch"; then
+    note "BLOCK: local branch '$branch' already exists"
+    exit 1
 fi
 
-git commit -S -F "$msgfile"
-sig="$(git log -1 --format='%G?')"
-[ "$sig" != "N" ] || { note "FATAL: commit is unsigned (gpg status N)"; exit 1; }
-note "signature status: $sig"
+# A leftover remote branch of the same name makes the push a
+# non-fast-forward, but it does not always mean an open PR: a previous run
+# that pushed the branch and then failed at `gh pr create` (e.g. a network
+# timeout) leaves the branch behind with no PR at all. Distinguish the two:
+#   - an open PR exists -> the bump is already in review; block and point
+#     at that PR instead of rebuilding it.
+#   - no open PR -> orphan branch; resume by creating only the PR from
+#     the already-pushed branch (the bump commit is already on it).
+resume=0
+if git ls-remote --exit-code --heads origin "$branch" >/dev/null 2>&1; then
+    open_pr="$(gh pr list --head "$branch" --state open --json number \
+        --jq '.[0].number // empty' 2>/dev/null || true)"
+    if [ -n "$open_pr" ]; then
+        note "BLOCK: origin already has '$branch' and PR #$open_pr is open for this bump."
+        note "review it with gh_pr diff and merge it with bin/step-merge $open_pr, or close the PR first."
+        exit 1
+    fi
+    if [ -n "$(git status --porcelain -- "pkgs/$pkg")" ]; then
+        note "BLOCK: origin already has '$branch' (no open PR), and pkgs/$pkg has uncommitted changes."
+        note "the pushed branch already carries a bump commit; discard the local changes, or delete the remote branch and re-run."
+        exit 1
+    fi
+    resume=1
+    note "origin has '$branch' but no open PR (leftover from a failed run); creating the PR only"
+fi
 
-git push -u origin HEAD
+if [ "$resume" -eq 0 ]; then
+
+    allow=("PKGBUILD" "REVIEW.md" ".SRCINFO" ".deps.lock")
+
+    # Refuse untracked files under pkgs/<pkg> that are not allowlisted (cache trap).
+    while IFS= read -r line; do
+        [ -n "$line" ] || continue
+        st="${line%% *}"
+        path="${line#* }"
+        case "$st" in
+            '??')
+                f="$(basename "$path")"
+                if ! printf '%s\n' "${allow[@]}" | grep -qx "$f"; then
+                    note "BLOCK: untracked file under pkgs/$pkg: $path (cache? remove it)"
+                    exit 1
+                fi
+                ;;
+        esac
+    done < <(git status --porcelain -- "pkgs/$pkg")
+
+    # Stage on the current (master) index first, then create the branch. Staging
+    # before checkout avoids leaving an empty branch behind if nothing changed.
+    for f in "${allow[@]}"; do
+        [ -e "pkgs/$pkg/$f" ] || continue
+        git add -- "pkgs/$pkg/$f"
+    done
+
+    if git diff --cached --quiet; then
+        note "BLOCK: nothing staged under pkgs/$pkg (no diff vs HEAD)"
+        exit 1
+    fi
+
+    git checkout -b "$branch"
+    created=1
+
+    if [ -z "$msgfile" ]; then
+        msgfile="$(mktemp)"; cleanup+=("$msgfile")
+        printf '%s: bump to %s\n' "$pkg" "$ver" > "$msgfile"
+    fi
+
+    git commit -S -F "$msgfile"
+    sig="$(git log -1 --format='%G?')"
+    [ "$sig" != "N" ] || { note "FATAL: commit is unsigned (gpg status N)"; exit 1; }
+    note "signature status: $sig"
+
+    git push -u origin HEAD
+fi
 
 if [ -z "$bodyfile" ]; then
     bodyfile="$(mktemp)"; cleanup+=("$bodyfile")
@@ -179,7 +203,28 @@ if [ -z "$bodyfile" ]; then
 fi
 
 [ -n "$title" ] || title="$pkg: bump to $ver"
-gh pr create --base master --title "$title" --body-file "$bodyfile" --head "$branch"
+if ! gh pr create --base master --title "$title" --body-file "$bodyfile" --head "$branch"; then
+    # A failed create call does not prove that no PR exists: the request
+    # can time out after the PR was created server-side. Re-check before
+    # touching the branch - deleting the head branch of an open PR would
+    # close that PR.
+    open_pr="$(gh pr list --head "$branch" --state open --json number \
+        --jq '.[0].number // empty' 2>/dev/null || true)"
+    if [ -n "$open_pr" ]; then
+        note "PR creation reported failure, but PR #$open_pr is open for '$branch'; treating as success"
+    elif [ "$resume" -eq 0 ]; then
+        # Keep the remote state clean so the next run can retry this bump
+        # from scratch (the EXIT trap removes the local branch). Without
+        # this, the pushed branch would outlive the failed run and block
+        # every retry. Same policy as local_deps_bump.py.
+        note "PR creation failed; removing remote branch '$branch' so a retry starts clean"
+        git push origin --delete "$branch" >/dev/null 2>&1 || true
+        exit 1
+    else
+        note "PR creation failed; keeping remote branch '$branch' - re-run to retry only the PR creation"
+        exit 1
+    fi
+fi
 
 note "opened PR for $branch"
 
