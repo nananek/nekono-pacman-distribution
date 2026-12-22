@@ -1,0 +1,7 @@
+# Snapshot of Arch official repo versions for depends + makedepends of noticord-client-bin.
+# Auto-generated and updated by bin/check-deps (daily-ops).
+# Source: pkgs/noticord-client-bin/.SRCINFO (depends + makedepends entries).
+# Format: 1 line per package: <name>=<full-version>
+
+gtk3=1:3.24.52-2
+libsecret=0.21.8.2-1

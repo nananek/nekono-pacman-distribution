@@ -85,10 +85,12 @@ github = "nananek/nekonolock"
 use_latest_release = true
 prefix = "v"
 
-[noticord-client]
+[noticord-client-bin]
 # 自家 package。 noticord (Discord 互換の通知・認可基盤) の Flutter 製
-# Linux デスクトップ client。release tag は "vX.Y.Z" 形式で、tag は
-# repo 全体 (server 含む) に打たれる。
+# Linux デスクトップ client (公式 prebuilt bundle を配置する -bin)。
+# release tag は "vX.Y.Z" 形式で、tag は repo 全体 (server 含む) に
+# 打たれる。配布 tarball は GitHub Pages の dist/ で release と同期して
+# 更新されるため、検知は release tag で行う。
 source = "github"
 github = "nananek/noticord"
 use_latest_release = true

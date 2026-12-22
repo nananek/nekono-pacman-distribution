@@ -1,0 +1,38 @@
+# Maintainer: Nekono Nana KAKKO KARI <3267314+nananek@users.noreply.github.com>
+#
+# 自家 -bin PKGBUILD (AUR fork ではない)。nananek/noticord の公式 Linux
+# 配布 tarball (GitHub Pages の dist/ で公開される Flutter release
+# bundle) を取得して配置するだけの package。旧 noticord-client は
+# builder の egress が pub.dev を 403 で拒否するためソースビルド
+# できず、本 package が置き換える (provides / conflicts で移行する)。
+# 根拠と review は REVIEW.md。
+#
+# 配布先は [nekono] repo。
+
+pkgname=noticord-client-bin
+pkgver=0.1.9
+pkgrel=1
+pkgdesc="noticord client for Linux desktop (Flutter, prebuilt binary)"
+arch=('x86_64')
+url="https://github.com/nananek/noticord"
+license=('custom')
+depends=('gtk3' 'libsecret')
+optdepends=('org.freedesktop.secrets: Secret Service backend for credential storage')
+provides=('noticord-client')
+conflicts=('noticord-client')
+options=('!strip' '!debug')
+source=("$pkgname-$pkgver.tar.gz::https://nananek.github.io/noticord/dist/noticord-client-linux-x64-$pkgver.tar.gz"
+        "work.chromoly.noticord.desktop::https://raw.githubusercontent.com/nananek/noticord/v$pkgver/client/linux/work.chromoly.noticord.desktop")
+sha256sums=('55b376ba501619a2b82ca164f2fa21102d90cff0cc3e8752da620339bfa8d550'
+            'c916d93beb09d7c2c20a8f92a4d813578ad39bc663766d65c6d122479d1cf415')
+
+package() {
+	install -dm755 "$pkgdir/usr/lib/noticord-client"
+	cp -a "$srcdir/noticord_client" "$srcdir/data" "$srcdir/lib" \
+		"$pkgdir/usr/lib/noticord-client/"
+	install -dm755 "$pkgdir/usr/bin"
+	ln -s "/usr/lib/noticord-client/noticord_client" "$pkgdir/usr/bin/noticord_client"
+	ln -s "/usr/lib/noticord-client/noticord_client" "$pkgdir/usr/bin/noticord-client"
+	install -Dm644 "$srcdir/work.chromoly.noticord.desktop" \
+		"$pkgdir/usr/share/applications/work.chromoly.noticord.desktop"
+}
