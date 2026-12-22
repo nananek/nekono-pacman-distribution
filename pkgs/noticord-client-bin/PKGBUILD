@@ -10,7 +10,7 @@
 # 配布先は [nekono] repo。
 
 pkgname=noticord-client-bin
-pkgver=0.1.9
+pkgver=0.1.12
 pkgrel=1
 pkgdesc="noticord client for Linux desktop (Flutter, prebuilt binary)"
 arch=('x86_64')
@@ -23,7 +23,7 @@ conflicts=('noticord-client')
 options=('!strip' '!debug')
 source=("$pkgname-$pkgver.tar.gz::https://nananek.github.io/noticord/dist/noticord-client-linux-x64-$pkgver.tar.gz"
         "work.chromoly.noticord.desktop::https://raw.githubusercontent.com/nananek/noticord/v$pkgver/client/linux/work.chromoly.noticord.desktop")
-sha256sums=('55b376ba501619a2b82ca164f2fa21102d90cff0cc3e8752da620339bfa8d550'
+sha256sums=('7fcceaa610fb4d6bcd7e6016de6a1c9b02cce1022bde47a3743373bf3144288e'
             'c916d93beb09d7c2c20a8f92a4d813578ad39bc663766d65c6d122479d1cf415')
 
 package() {
