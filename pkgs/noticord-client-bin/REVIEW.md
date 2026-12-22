@@ -2,7 +2,7 @@
 
 ## 状態
 
-**review 済み、approve** (2026-12-22、新規作成)
+**review 済み、approve** (2026-12-22、0.1.12 へ bump)
 
 AUR に `noticord` / `noticord-client` / `noticord-client-bin` は存在しない
 (旧 `noticord-client` 作成時の 2026-12-21 時点の確認)。Arch 公式 repo にも無い。
@@ -33,13 +33,13 @@ server 本体 (Go 実装) は Docker イメージで配布されており、こ�
 - AUR: **なし**
 - Upstream: https://github.com/nananek/noticord
   - 主開発者 nananek (= 自家 upstream)
-  - release `v0.1.9` (2026-12-22 公開、draft / prerelease ではない)
+  - release `v0.1.12` (2026-12-22 公開、draft / prerelease ではない)
 - distfile 1: 公式 Linux 配布 tarball
-  (`https://nananek.github.io/noticord/dist/noticord-client-linux-x64-0.1.9.tar.gz`。
+  (`https://nananek.github.io/noticord/dist/noticord-client-linux-x64-0.1.12.tar.gz`。
   同 directory の索引 `latest.json` が version / file / sha256 / url を
   公開しており、取得元の正当性はこの索引と実測の一致で担保する)
 - distfile 2: `.desktop` ファイル
-  (`raw.githubusercontent.com/nananek/noticord/v0.1.9/client/linux/work.chromoly.noticord.desktop`。
+  (`raw.githubusercontent.com/nananek/noticord/v0.1.12/client/linux/work.chromoly.noticord.desktop`。
   配布 tarball には `.desktop` と icon が含まれないため、upstream の
   tag 付き file を sha256 で pin して取得する。旧 `noticord-client` が
   tag archive から配置していたものと同一 file)
@@ -50,21 +50,24 @@ server 本体 (Go 実装) は Docker イメージで配布されており、こ�
   - tarball は upstream 本人 (nananek) の GitHub Pages
     (`nananek.github.io/noticord/dist/`) で、リポジトリの公式配布経路
   - typosquat / domain spoof の対象外
-- [x] `sha256sums` 独立検証 (2026-12-22)
+- [x] `sha256sums` 独立検証 (2026-12-22、0.1.12 で再検証)
   - tarball を直接 download して実測:
-    `55b376ba501619a2b82ca164f2fa21102d90cff0cc3e8752da620339bfa8d550`
+    `7fcceaa610fb4d6bcd7e6016de6a1c9b02cce1022bde47a3743373bf3144288e`
   - `latest.json` の `sha256` と完全一致。`latest.json` の
-    version `0.1.9` / file `noticord-client-linux-x64-0.1.9.tar.gz` /
+    version `0.1.12` / file `noticord-client-linux-x64-0.1.12.tar.gz` /
     url も実物と一致
-  - `.desktop` を tag `v0.1.9` から直接取得して実測:
+  - `.desktop` を tag `v0.1.12` から直接取得して実測:
     `c916d93beb09d7c2c20a8f92a4d813578ad39bc663766d65c6d122479d1cf415`
-- [x] tarball の中身を実物で確認 (2026-12-22)
+    (0.1.9 から変更なし)
+- [x] tarball の中身を実物で確認 (2026-12-22、0.1.12 で再確認)
   - 構成は Flutter Linux bundle そのまま: `noticord_client`
     (ELF x86-64)、`lib/` (`libapp.so`、`libflutter_linux_gtk.so`、
     plugin 3 本: app_links / flutter_secure_storage / url_launcher、
     `libdartjni.so`)、`data/` (`icudtl.dat`、`flutter_assets/`)
-  - `data/flutter_assets/version.json` は version `0.1.9` /
-    build_number `14` で、`pkgver` と一致
+  - `data/flutter_assets/version.json` は version `0.1.12` /
+    build_number `17` で、`pkgver` と一致
+  - 0.1.12 の NEEDED の和集合は 0.1.9 と同一で、新規の依存は無い。
+    要求 GLIBC の最大も `2.34` のまま
   - install script、動的取得を行う file、secret は含まれない
 - [x] `package()` に curl / wget / exec / eval / pipe-to-shell は無い。
   取得は `source` の sha256 pin 済み 2 file だけで、build はしない
@@ -125,6 +128,7 @@ icon について: upstream に Linux 用の icon asset が無く、配布 tarba
 | 日付 | release | review した PKGBUILD repo SHA | upstream tag commit | findings |
 |---|---|---|---|---|
 | 2026-12-22 | 0.1.9-1 | (this PR) | `v0.1.9` | 受入 (自家 -bin PKGBUILD 新規作成。旧 noticord-client を置き換え) |
+| 2026-12-22 | 0.1.12-1 | (this PR) | `v0.1.12` | 受入 (pkgver と tarball の sha256 のみの機械的更新。.desktop の sha256・構成・依存に変更なし) |
 
 ### 次回 bump 時の確認点
 
