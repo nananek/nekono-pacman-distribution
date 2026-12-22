@@ -2,7 +2,7 @@
 
 ## 状態
 
-**review 済み、approve** (2026-12-21、0.5.2 へ bump。初回 review は 2026-12-19 の自家 PKGBUILD 新規作成)
+**review 済み、approve** (2026-12-22、0.5.3 へ bump。初回 review は 2026-12-19 の自家 PKGBUILD 新規作成)
 
 AUR に `purrmit` は存在しない (`aur.archlinux.org/rpc/v5/info?arg[]=purrmit` が
 2026-12-19 時点で `resultcount: 0`)。Arch 公式 repo にも無い。nananek 自身の
@@ -28,18 +28,18 @@ install し、設定ファイルや systemd unit は同梱しない。
 - AUR: **なし** (2026-12-19 時点で RPC `info` が 0 件)
 - Upstream: https://github.com/nananek/purrmit
   - 主開発者 nananek (= 自家 upstream)
-  - tag `v0.5.2` (commit `a92f8827fc303e734038d794a819ddf21c6ce1f0`)
-  - tag GPG 署名: **verified** (署名付きタグを作成し、`git tag -v` で Good signature を確認)
+  - tag `v0.5.3` (commit `b08650c91c9a44ebb8543a491c2af57f2da57301`)
+  - tag: `v0.5.3` は lightweight tag で署名は無い (従来の署名付き annotated tag とは異なる)。tag archive の正当性は sha256 の独立実測と GitHub Release の公開状態で担保する
   - license: MIT
-- distfile: GitHub Release archive (`archive/refs/tags/v0.5.2.tar.gz`。
-  GitHub Release `v0.5.2` は 2026-12-21 公開、draft / prerelease ではない)
+- distfile: GitHub Release archive (`archive/refs/tags/v0.5.3.tar.gz`。
+  GitHub Release `v0.5.3` は 2026-12-22 公開、draft / prerelease ではない)
 
 ## 検証結果
 
-- [x] `source` URL = `github.com/nananek/purrmit/archive/refs/tags/v0.5.2.tar.gz`
+- [x] `source` URL = `github.com/nananek/purrmit/archive/refs/tags/v0.5.3.tar.gz`
   - 自家 upstream、typosquat / domain spoof の対象外
 - [x] `sha256sums` 独立検証
-  - 実測: `88f09d18e4318f66e68db5b586f6dc410a982ba4efe0a15b1e3decd2f7b451dd`
+  - 実測: `5ce92d4bd8fdcca456afba85f9e59c38da9438ec2f4b936220771735d730dad6`
 - [x] `go.mod`: `go 1.27.4`、Arch 公式 `extra` の `go` は `2:1.27.5-1` で
   `.deps.lock` の version より新しく、`GOTOOLCHAIN=auto` の toolchain download は
   走らない。依存は `golang.org/x/crypto`、`golang.org/x/term`、`tailscale.com` と
@@ -84,6 +84,11 @@ install し、設定ファイルや systemd unit は同梱しない。
   `embed_test.go` の確認追加のみ、2 commits / 2 files。tarball 同士の
   実測 diff でもこの2ファイル以外に差分なし)。`go.mod` / `go.sum` は
   不変、新規依存なし。`build()` / `check()` / `package()` の手順は不変
+- [x] v0.5.2 → v0.5.3 の差分は承認・質問まわりの修正 (`internal/approval` /
+  `internal/protocol` / `internal/sshserver` / `internal/config` /
+  `internal/console` / `internal/discord` と各 test、docs)。tarball 同士の
+  実測 diff で `go.mod` / `go.sum` は不変、新規依存なし。
+  `build()` / `check()` / `package()` の手順は不変
 - [x] build + `go test ./...` は upstream CI で成功。packaging は build_run で確認する
 
 ## 依存方針 (upstream の build 手順との diff)
@@ -121,6 +126,7 @@ exec できずに落ちるため (実際に system_hardening 適用後の host �
 | 2026-12-21 | 0.5.0-1 | (this PR) | `d47e7490` (tag `v0.5.0`) | 受入。Discord Bot 連携 (PR #6) と認可画面の cwd 値の太字化 (PR #7)。`go.mod` / `go.sum` / 依存と build 手順は不変 |
 | 2026-12-21 | 0.5.1-1 | (this PR) | `f22b7acb` (tag `v0.5.1`) | 受入。Bot 投稿の整形 (PR #9)。`go.mod` / `go.sum` / 依存と build 手順は不変 |
 | 2026-12-21 | 0.5.2-1 | (this PR) | `a92f8827` (tag `v0.5.2`) | 受入。承認依頼のターゲットをインラインコードで表示 (PR #10)。`go.mod` / `go.sum` / 依存と build 手順は不変 |
+| 2026-12-22 | 0.5.3-1 | (this PR) | `b08650c9` (tag `v0.5.3`) | 受入。承認・質問まわりの修正。`go.mod` / `go.sum` / 依存と build 手順は不変 |
 
 ### 次回 bump 時の確認点
 
