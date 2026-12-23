@@ -8,6 +8,6 @@ clang=23.1.7-4
 glib2=2.90.2-1
 gtk4=1:4.24.2-1
 libadwaita=1:1.10.0-1
-meson=1.13.0-1
+meson=1.13.1-1
 rust=1:1.100.1-2
 wireplumber=0.5.21-1
