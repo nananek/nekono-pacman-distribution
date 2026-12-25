@@ -73,7 +73,6 @@ builder VM の中で行います。詳しくは
 
 | パッケージ | 作り方 | 役割 |
 |---|---|---|
-| `electron37-bin` | 配布バイナリ | `voicevox-bin` 用の electron37 |
 | `voicevox-bin` | 配布バイナリ (Electron AppImage) | VOICEVOX エディタ |
 
 ### 辞書
