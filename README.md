@@ -63,7 +63,6 @@ builder VM の中で行います。詳しくは
 | パッケージ | 作り方 | 役割 |
 |---|---|---|
 | `docker-rootless-extras` | ソースからビルド | Docker rootless mode の補助バイナリ |
-| `pam_pkcs11` | ソースからビルド (C) | PIV / PKCS#11 の PAM 認証モジュール |
 | `purrmit` | ソースからビルド (Go) | クラウドエージェント向け SSH コマンド認可ゲートウェイ |
 | `pass-secret-broker` | ソースからビルド (Rust) | アプリごとに Secret Service を分離する broker |
 | `sane-nekono` | ソースからビルド (C) | ScanSnap iX1400 向けに手を入れた SANE |

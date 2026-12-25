@@ -86,13 +86,6 @@ github = "nananek/noticord"
 use_latest_release = true
 prefix = "v"
 
-[pam_pkcs11]
-# OpenSC は release tag に "pam_pkcs11-X.Y.Z" の prefix を付ける。
-source = "github"
-github = "OpenSC/pam_pkcs11"
-use_latest_release = true
-prefix = "pam_pkcs11-"
-
 [pass-secret-broker]
 # 自家 package。 sandbox 内アプリごとに Secret Service の item を分離する
 # broker (Rust 実装)。release tag は "vX.Y.Z"。
