@@ -10,4 +10,4 @@ libsoup3=3.8.2-1
 nodejs=26.15.1-1
 pnpm=12.29.0-1
 protobuf=37.1-1
-webkit2gtk-4.1=2.54.5-1
+webkit2gtk-4.1=2.54.6-1
