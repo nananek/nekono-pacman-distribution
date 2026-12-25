@@ -135,6 +135,7 @@ server / CLI (`rga`) / PWA はこの package に含めない。
 | 日付 | release | review した PKGBUILD repo SHA | upstream tag commit | findings |
 |---|---|---|---|---|
 | 2026-12-25 | 0.4.0-1 | (this PR) | `50d1da0` (v0.4.0) | 初回 add。Linux デスクトップ版 `.deb` を展開する -bin。AUR / Arch 公式に無い。sha256 は実測と latest.json が一致。NEEDED から depends 11 本、GLIBC 最大 2.17 |
+| 2026-12-25 | 0.4.0-2 | (this PR) | — (pkgrel bump のみ) | `pkgrel` +1 (deps changed): fontconfig 2.18.4-1 → 2:2.18.4-1 |
 
 ### 次回 bump 時の確認点
 

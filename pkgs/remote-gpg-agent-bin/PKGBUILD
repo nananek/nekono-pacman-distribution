@@ -7,7 +7,7 @@
 
 pkgname=remote-gpg-agent-bin
 pkgver=0.4.0
-pkgrel=1
+pkgrel=2
 pkgdesc="PWA-based OpenPGP signing agent — Linux desktop client (prebuilt, Compose/JBR)"
 arch=('x86_64')
 url="https://github.com/nananek/remote-gpg-agent"
