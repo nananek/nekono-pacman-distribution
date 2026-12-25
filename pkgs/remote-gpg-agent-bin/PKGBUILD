@@ -1,0 +1,50 @@
+# Maintainer: Nekono Nana KAKKO KARI <3267314+nananek@users.noreply.github.com>
+#
+# 自家 -bin PKGBUILD (AUR fork ではない)。nananek/remote-gpg-agent が GitHub Pages の
+# dist/ で配布する Linux デスクトップ版の .deb (Compose Multiplatform + 同梱 JBR) を
+# 取得し /opt/remote-gpg-agent に展開して配置する。配布先は [nekono] repo。
+# 構成の根拠と review は REVIEW.md。
+
+pkgname=remote-gpg-agent-bin
+pkgver=0.4.0
+pkgrel=1
+pkgdesc="PWA-based OpenPGP signing agent — Linux desktop client (prebuilt, Compose/JBR)"
+arch=('x86_64')
+url="https://github.com/nananek/remote-gpg-agent"
+license=('MIT' 'Apache-2.0' 'GPL-2.0-only WITH Classpath-exception-2.0')
+depends=(
+    'alsa-lib'
+    'fontconfig'
+    'gcc-libs'
+    'glibc'
+    'libglvnd'
+    'libx11'
+    'libxext'
+    'libxi'
+    'libxrender'
+    'libxtst'
+    'xdg-utils'
+)
+provides=('remote-gpg-agent')
+conflicts=('remote-gpg-agent')
+options=('!strip' '!debug')
+noextract=("$pkgname-$pkgver.deb")
+source=("$pkgname-$pkgver.deb::https://nananek.github.io/remote-gpg-agent/dist/remote-gpg-agent_${pkgver}-1_amd64.deb")
+sha256sums=('e0096838b8fde47d3f2278009a737d9fe7a3e7b7eb0aa9f1b07c864134a1ccec')
+
+package() {
+    local deb="$srcdir/$pkgname-$pkgver.deb"
+
+    # .deb は ar アーカイブ。data.tar.zst を取り出して /opt/... を package へ展開する。
+    # control.tar.zst の preinst/postinst/prerm/postrm は xdg-desktop-menu の
+    # install/uninstall だけで、Arch では .desktop を /usr/share/applications に
+    # 置くことで置き換える。
+    bsdtar -xf "$deb" -C "$srcdir" data.tar.zst
+    bsdtar -xf "$srcdir/data.tar.zst" -C "$pkgdir"
+
+    install -Dm644 "$pkgdir/opt/remote-gpg-agent/lib/remote-gpg-agent-remote-gpg-agent.desktop" \
+        "$pkgdir/usr/share/applications/remote-gpg-agent.desktop"
+
+    install -dm755 "$pkgdir/usr/bin"
+    ln -s /opt/remote-gpg-agent/bin/remote-gpg-agent "$pkgdir/usr/bin/remote-gpg-agent"
+}

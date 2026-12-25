@@ -164,3 +164,14 @@ source = "github"
 github = "Martichou/rquickshare"
 use_latest_release = true
 prefix = "v"
+
+
+[remote-gpg-agent-bin]
+# 自家 package。 PWA のパスキーで解錠して OpenPGP 署名する remote-gpg-agent の
+# Linux デスクトップ承認 client (Compose Multiplatform / 同梱 JBR の配布 .deb を
+# 配置する -bin)。release tag は "vX.Y.Z" 形式で、GitHub Pages の dist/ .deb も
+# release と同期して更新されるため、検知は release tag で行う。
+source = "github"
+github = "nananek/remote-gpg-agent"
+use_latest_release = true
+prefix = "v"
