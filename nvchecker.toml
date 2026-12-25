@@ -40,16 +40,6 @@ github = "moby/moby"
 use_latest_release = true
 prefix = "docker-v"
 
-[ff2mpv-rust]
-# Firefox 拡張 "ff2mpv" の native messaging host (Rust 実装、ryze312/
-# ff2mpv-rust)。AUR `ff2mpv-rust` を fork。Python upstream
-# (woodruffw/ff2mpv) は GitHub Releases 未運用 + AUR には -git 版しか無いため
-# Rust 版を採用 (= 規約 「-git 避ける」 を満たす唯一の選択肢)。
-# release tag は素の X.Y.Z 形式 (prefix 無し)。
-source = "github"
-github = "ryze312/ff2mpv-rust"
-use_latest_release = true
-
 [genshin-dict]
 # 自家 package (AUR 不在)。 Genshin Impact 固有名詞 Mozc 辞書。
 # release tag は "vX.Y.Z" 形式。
@@ -96,13 +86,6 @@ github = "nananek/noticord"
 use_latest_release = true
 prefix = "v"
 
-[pam_pkcs11]
-# OpenSC は release tag に "pam_pkcs11-X.Y.Z" の prefix を付ける。
-source = "github"
-github = "OpenSC/pam_pkcs11"
-use_latest_release = true
-prefix = "pam_pkcs11-"
-
 [pass-secret-broker]
 # 自家 package。 sandbox 内アプリごとに Secret Service の item を分離する
 # broker (Rust 実装)。release tag は "vX.Y.Z"。
@@ -131,27 +114,9 @@ source = "github"
 github = "jurplel/qView"
 use_latest_release = true
 
-[electron37-bin]
-# voicevox-bin の depends=(electron37) を満たす prebuilt electron。 Arch 公式
-# extra が electron37 を rolling で落としたため (37.10.3 で追跡開始時点)、
-# electron/electron 公式 GitHub Release の prebuilt zip を [nekono] で
-# self-host。 release tag は "vX.Y.Z" 形式。
-#
-# **major を 37 に固定監視** (= voicevox-bin 側が VOICEVOX package.json で
-# electron 37.7.1 に pin されており、 major を跨ぐ bump は Node ABI / Electron
-# API 非互換のリスクがあるため追従しない)。 tag 一覧から semver 最大を取る
-# use_max_tag + include_regex で v37.* のみに絞り込む。
-source = "github"
-github = "electron/electron"
-use_max_tag = true
-include_regex = "v37\\..*"
-prefix = "v"
-
 [voicevox-bin]
 # VOICEVOX editor (= Electron 製 GUI)。 release tag は素の X.Y.Z 形式
-# (prefix 無し)。 [nekono] には CPU AppImage 1 variant のみ (= system electron37
-# 経由で起動する voicevox-bin、 electron37 は [nekono] 自家 electron37-bin
-# package で提供) を投入している。
+# (prefix 無し)。 [nekono] には CPU AppImage 1 variant のみを投入している。
 source = "github"
 github = "VOICEVOX/voicevox"
 use_latest_release = true

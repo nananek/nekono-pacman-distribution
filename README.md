@@ -56,7 +56,6 @@ builder VM の中で行います。詳しくは
 | `pwvucontrol` | ソースからビルド (Rust / GTK4) | PipeWire の音量コントロール |
 | `nekonolock` | ソースからビルド (Rust) | Sway のスクリーンロッカー |
 | `r-quick-share` | ソースからビルド (Rust / Tauri) | Android Quick Share 互換のファイル送受信 |
-| `ff2mpv-rust` | ソースからビルド (Rust) | ブラウザ拡張 ff2mpv の native messaging host |
 | `noticord-client-bin` | 配布バイナリ (Flutter) | noticord の Linux デスクトップ client |
 
 ### システム・インフラ
@@ -64,7 +63,6 @@ builder VM の中で行います。詳しくは
 | パッケージ | 作り方 | 役割 |
 |---|---|---|
 | `docker-rootless-extras` | ソースからビルド | Docker rootless mode の補助バイナリ |
-| `pam_pkcs11` | ソースからビルド (C) | PIV / PKCS#11 の PAM 認証モジュール |
 | `purrmit` | ソースからビルド (Go) | クラウドエージェント向け SSH コマンド認可ゲートウェイ |
 | `pass-secret-broker` | ソースからビルド (Rust) | アプリごとに Secret Service を分離する broker |
 | `sane-nekono` | ソースからビルド (C) | ScanSnap iX1400 向けに手を入れた SANE |
@@ -73,7 +71,6 @@ builder VM の中で行います。詳しくは
 
 | パッケージ | 作り方 | 役割 |
 |---|---|---|
-| `electron37-bin` | 配布バイナリ | `voicevox-bin` 用の electron37 |
 | `voicevox-bin` | 配布バイナリ (Electron AppImage) | VOICEVOX エディタ |
 
 ### 辞書
