@@ -2,7 +2,7 @@
 
 ## 状態
 
-**review 済み、approve** (2026-12-23、0.2.2 へ bump。初回 review は 2026-11-28)
+**review 済み、approve** (2026-12-25、0.2.3 へ bump。初回 review は 2026-11-28)
 
 AUR には存在しない自家 package。upstream は `nananek/pass-secret-broker`。
 `pass-secret-service` を置き換え、sandbox 内アプリごとに Secret Service の
@@ -12,34 +12,41 @@ store を分離する broker と、その systemd user unit を配布する。
 
 - Upstream: https://github.com/nananek/pass-secret-broker
   - license: MIT
-  - release: `v0.2.2` (lightweight tag。v0.2.0 の署名付き annotated tag とは異なる)
-  - tag commit: `5bb7c1ef608f80ae8b5a17c8209b92048ef432ff`
-- source URL: `https://github.com/nananek/pass-secret-broker/archive/refs/tags/v0.2.2.tar.gz`
-- b2sum: `e285b19a1df9e05032837aad917e0b156ec7280b0f6ffeab8072b2fd7d6ca2980c1b28d3544766c8b72b0e3b6e69d58d288581c768011ee354256df525bc309c`
-- sha256 (参考): `4dd1846a2ff98d00896979eecc6797fb515f44a021191c51ad3d8457938bbe1c`
+  - release: `v0.2.3` (lightweight tag。v0.2.0 の署名付き annotated tag とは異なる)
+  - tag commit: `350d1f1587da3502b3960c752d75e965d514daf5`
+- source URL: `https://github.com/nananek/pass-secret-broker/archive/refs/tags/v0.2.3.tar.gz`
+- b2sum: `7090d7f00f5c3b09295121e4aee5c71b575e0427ceb36c5104d9573bd45d31a71322e794fe46f5941a09064e343b1e5f94e2eac0f2d75087326b55e624a98dae`
+- sha256 (参考): `3333313dfb037727b264c15b99f240d36708ad45bf8d6b7cb3fea1245f1a16c5`
 
 ## 検証結果
 
-- [x] source URL は upstream の tag archive。v0.2.2 の tag は lightweight で
+- [x] source URL は upstream の tag archive。v0.2.3 の tag は lightweight で
   署名は無いため、正当性は b2sum / sha256 の独立実測と GitHub Release
-  (2026-12-22 公開、draft / prerelease ではない) の公開状態で担保する
+  (2026-12-24 公開、draft / prerelease ではない) の公開状態で担保する
 - [x] b2sums がダウンロードした tarball と一致 (独立実測)
-- [x] v0.2.0 → v0.2.2 の差分は `Cargo.toml` / `Cargo.lock` の依存更新
-  (num-bigint 0.4 → 0.5、toml 0.8 → 1.2 ほか) と CI / dependabot 設定のみ。
-  Rust ソースと systemd unit 2 本は不変で、`build()` / `check()` /
+- [x] v0.2.2 → v0.2.3 の差分は dependabot による `aes` 0.8.4 → 0.9.4 /
+  `cbc` 0.1.2 → 0.2.1 の更新と `Cargo.lock`、および
+  `src/secret_service/transfer.rs` の新 API 追従
+  (`GenericArray` / `from_slice` を `new_from_slices` と
+  `decrypt_padded_vec` / `encrypt_padded_vec` に置換) のみ。
+  暗号のアルゴリズム (AES-128-CBC + PKCS7 + HKDF)、IV 長、鍵導出は不変。
+  `Cargo.toml` の他フィールド、systemd unit 2 本、docs、`build()` / `check()` /
   `package()` の手順も不変
+- [x] 新規 crate は crates.io の `cpubits` と `hybrid-array` (aes 0.9 / cipher 0.5
+  の推移依存)。`Cargo.lock` の source はすべて crates.io registry で、
+  git 依存や registry 外 source の増加は無し
 - [x] `prepare()` は `cargo fetch --locked` のみ。build は `cargo build --frozen`
 - [x] `build()` / `package()` に curl / wget / eval / pipe-to-shell 無し
-- [x] `check()` で `cargo test --frozen --features test-support` を実行
-  - 32 integration tests + 54 unit tests が成功
+- [x] `check()` で `cargo test --frozen --features test-support` を実行 (手順は不変)
+  - 32 integration tests + 54 unit tests が成功 (0.2.2 の実測。0.2.3 の test 差分は無し)
   - 監査ログに secret / label / attribute の値が出ないこともテスト済み
-- [x] depends: `gcc-libs` / `glibc` / `dbus` / `gnupg`
+- [x] depends: `gcc-libs` / `glibc` / `dbus` / `gnupg` (変更なし)
   - `dbus`: provider の private bus を起動する `dbus-daemon`
   - `gnupg`: 内蔵 provider が secret を暗号化・復号する `gpg`
-- [x] makedepends: `rust` (`cargo` を含む)
-- [x] package 内容: binary / systemd user unit 2 本 / license / docs
-- [x] `pass-secret-service` を `provides` / `replaces` / `conflicts` で置換え
-- [x] デスクトップ通知は実装しない。監査は broker の journal ログで行う
+- [x] makedepends: `rust` (変更なし)
+- [x] package 内容: binary / systemd user unit 2 本 / license / docs (変更なし)
+- [x] `pass-secret-service` を `provides` / `replaces` / `conflicts` で置換え (変更なし)
+- [x] デスクトップ通知は実装しない。監査は broker の journal ログで行う (変更なし)
 
 ## check() の TMPDIR
 
@@ -76,3 +83,4 @@ dotfiles の wrapper 登録で行う。旧 `Default/` store は自動移行し�
 | 2026-12-11 | 0.2.0-4 | (this PR) | — (pkgrel bump のみ) | `pkgrel` +1 (deps changed): dbus 1.16.4-1 → 1.16.6-1, glibc 2.44+r78+gfcfb867c58ab-1 → 2.44+r95+ga19add984c22-1 |
 | 2026-12-17 | 0.2.0-5 | (this PR) | — (pkgrel bump のみ) | `pkgrel` +1 (deps changed): rust 1:1.100.1-1 → 1:1.100.1-2 |
 | 2026-12-23 | 0.2.2-1 | (this PR) | `5bb7c1e` (v0.2.2) | 受入。依存更新のみ (num-bigint 0.4 → 0.5、toml 0.8 → 1.2 ほか Cargo.lock 更新)。本体コードと unit は 0.2.0 から不変。b2sum / sha256 を独立実測 |
+| 2026-12-25 | 0.2.3-1 | (this PR) | `350d1f1` (v0.2.3) | 受入。dependabot の aes 0.8 → 0.9 / cbc 0.1 → 0.2 更新に伴う `transfer.rs` の API 追従のみ。新規 crate は cpubits / hybrid-array (crates.io)、git 依存なし。unit・docs・build 手順は不変。b2sum / sha256 を独立実測 |
