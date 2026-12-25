@@ -9,7 +9,7 @@
 #     crates.io の checksum 検証は cargo が行う。
 #   - prepare() の `pnpm install --frozen-lockfile` と `cargo fetch` は
 #     pnpm-lock.yaml / Cargo.lock の integrity hash に依存する取得で、本 repo
-#     の Rust from-source pkg (ff2mpv-rust / nekonolock / pass-secret-broker)
+#     の Rust from-source pkg (nekonolock / pass-secret-broker)
 #     と同じ扱い。build() に curl / wget / pip 等の素の動的取得は無い。
 
 pkgname=r-quick-share
