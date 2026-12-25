@@ -58,6 +58,7 @@ builder VM の中で行います。詳しくは
 | `r-quick-share` | ソースからビルド (Rust / Tauri) | Android Quick Share 互換のファイル送受信 |
 | `ff2mpv-rust` | ソースからビルド (Rust) | ブラウザ拡張 ff2mpv の native messaging host |
 | `noticord-client-bin` | 配布バイナリ (Flutter) | noticord の Linux デスクトップ client |
+| `remote-gpg-agent-bin` | 配布バイナリ (Compose / JBR) | remote-gpg-agent の Linux デスクトップ承認クライアント |
 
 ### システム・インフラ
 
