@@ -1,6 +1,6 @@
 pkgbase = noticord-client-bin
 	pkgdesc = noticord client for Linux desktop (Flutter, prebuilt binary)
-	pkgver = 0.1.12
+	pkgver = 0.1.15
 	pkgrel = 1
 	url = https://github.com/nananek/noticord
 	arch = x86_64
@@ -12,9 +12,9 @@ pkgbase = noticord-client-bin
 	conflicts = noticord-client
 	options = !strip
 	options = !debug
-	source = noticord-client-bin-0.1.12.tar.gz::https://nananek.github.io/noticord/dist/noticord-client-linux-x64-0.1.12.tar.gz
-	source = work.chromoly.noticord.desktop::https://raw.githubusercontent.com/nananek/noticord/v0.1.12/client/linux/work.chromoly.noticord.desktop
-	sha256sums = 7fcceaa610fb4d6bcd7e6016de6a1c9b02cce1022bde47a3743373bf3144288e
+	source = noticord-client-bin-0.1.15.tar.gz::https://nananek.github.io/noticord/dist/noticord-client-linux-x64-0.1.15.tar.gz
+	source = work.chromoly.noticord.desktop::https://raw.githubusercontent.com/nananek/noticord/v0.1.15/client/linux/work.chromoly.noticord.desktop
+	sha256sums = e3d4f9907e5357b25b70a31e37e4de5fe09d08961c5292fefe80a39abdd2457a
 	sha256sums = c916d93beb09d7c2c20a8f92a4d813578ad39bc663766d65c6d122479d1cf415
 
 pkgname = noticord-client-bin
