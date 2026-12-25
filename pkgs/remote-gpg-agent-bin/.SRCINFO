@@ -1,7 +1,7 @@
 pkgbase = remote-gpg-agent-bin
 	pkgdesc = PWA-based OpenPGP signing agent — Linux desktop client (prebuilt, Compose/JBR)
 	pkgver = 0.4.0
-	pkgrel = 1
+	pkgrel = 2
 	url = https://github.com/nananek/remote-gpg-agent
 	arch = x86_64
 	license = MIT
