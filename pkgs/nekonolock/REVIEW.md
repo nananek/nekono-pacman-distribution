@@ -2,7 +2,7 @@
 
 ## 状態
 
-**review 済み、 approve** (2026-11-23、 v0.3.4 patch)
+**review 済み、 approve** (2026-12-28、 v0.4.1 patch)
 
 自家 source PKGBUILD (= AUR fork ではない、 nananek 自身の upstream を
 GitHub release tag archive から直接 vendor)。 own-package フローは
@@ -154,3 +154,4 @@ upstream で新 release (= v0.4.0 等) が出たら:
 | 2026-12-17 | 0.4.0-4 | (this PR) | — (pkgrel bump のみ) | `pkgrel` +1 (deps changed): rust 1:1.100.1-1 → 1:1.100.1-2 |
 | 2026-12-22 | 0.4.0-5 | (this PR) | — (pkgrel bump のみ) | `pkgrel` +1 (deps changed): pam 1.7.3-1 → 1.7.4-1 |
 | 2026-12-28 | 0.4.0-6 | (this PR) | — (pkgrel bump のみ) | `pkgrel` +1 (deps changed): rust 1:1.100.1-2 → 1:1.101.0-1 |
+| 2026-12-28 | 0.4.1-1 | (this PR) | `116d3cd858807917e19329a020a1903cf49af080` | 0.4.1 patch (依存 crate の更新のみ: anyhow / chrono / getrandom / libc / r-efi / serde 系 / thiserror / toml 系、 workspace version を 0.4.1 に)。 depends / systemd unit / PAM / 同梱 file 5 点は不変。 tag は lightweight (annotated tag なし)、 commit GPG 署名 verified。 tag archive sha256 を 2 回独立取得で一致確認 |
