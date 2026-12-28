@@ -105,3 +105,4 @@ upstream の新 release (0.5.3 等) が出たら:
 | 2026-12-22 | 0.5.3-16 | (this PR) | — (pkgrel bump のみ) | `pkgrel` +1 (deps changed): clang 23.1.7-3 → 23.1.7-4, meson 1.12.1-2 → 1.13.0-1 |
 | 2026-12-23 | 0.5.3-17 | (this PR) | — (pkgrel bump のみ) | `pkgrel` +1 (deps changed): meson 1.13.0-1 → 1.13.1-1 |
 | 2026-12-25 | 0.5.3-18 | (this PR) | — (pkgrel bump のみ) | `pkgrel` +1 (deps changed): glib2 2.90.2-1 → 2.90.3-1 |
+| 2026-12-28 | 0.5.3-19 | (this PR) | — (pkgrel bump のみ) | `pkgrel` +1 (deps changed): rust 1:1.100.1-2 → 1:1.101.0-1 |
