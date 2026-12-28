@@ -153,3 +153,4 @@ upstream で新 release (= v0.4.0 等) が出たら:
 | 2026-12-11 | 0.4.0-3 | (this PR) | — (pkgrel bump のみ) | `pkgrel` +1 (deps changed): libxkbcommon 1.13.2-1 → 1.13.3-1 |
 | 2026-12-17 | 0.4.0-4 | (this PR) | — (pkgrel bump のみ) | `pkgrel` +1 (deps changed): rust 1:1.100.1-1 → 1:1.100.1-2 |
 | 2026-12-22 | 0.4.0-5 | (this PR) | — (pkgrel bump のみ) | `pkgrel` +1 (deps changed): pam 1.7.3-1 → 1.7.4-1 |
+| 2026-12-28 | 0.4.0-6 | (this PR) | — (pkgrel bump のみ) | `pkgrel` +1 (deps changed): rust 1:1.100.1-2 → 1:1.101.0-1 |
