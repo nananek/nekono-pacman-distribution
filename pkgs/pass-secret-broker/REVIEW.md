@@ -84,3 +84,4 @@ dotfiles の wrapper 登録で行う。旧 `Default/` store は自動移行し�
 | 2026-12-17 | 0.2.0-5 | (this PR) | — (pkgrel bump のみ) | `pkgrel` +1 (deps changed): rust 1:1.100.1-1 → 1:1.100.1-2 |
 | 2026-12-23 | 0.2.2-1 | (this PR) | `5bb7c1e` (v0.2.2) | 受入。依存更新のみ (num-bigint 0.4 → 0.5、toml 0.8 → 1.2 ほか Cargo.lock 更新)。本体コードと unit は 0.2.0 から不変。b2sum / sha256 を独立実測 |
 | 2026-12-25 | 0.2.3-1 | (this PR) | `350d1f1` (v0.2.3) | 受入。dependabot の aes 0.8 → 0.9 / cbc 0.1 → 0.2 更新に伴う `transfer.rs` の API 追従のみ。新規 crate は cpubits / hybrid-array (crates.io)、git 依存なし。unit・docs・build 手順は不変。b2sum / sha256 を独立実測 |
+| 2026-12-28 | 0.2.3-2 | (this PR) | — (pkgrel bump のみ) | `pkgrel` +1 (deps changed): rust 1:1.100.1-2 → 1:1.101.0-1 |
